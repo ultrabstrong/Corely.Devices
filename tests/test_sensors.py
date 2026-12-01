@@ -100,6 +100,34 @@ class SensorBaseTests(unittest.IsolatedAsyncioTestCase):
 		self.assertEqual(sensor.latest, {'x': 1})
 		self.assertIsNone(sensor.error)
 
+	async def test_a_sensor_failing_and_recovering_over_and_over_logs_one_incident(self):
+		sensor = FixedSensor("a", {'x': 1})
+		with self.assertLogs("corely.sensors", level="WARNING") as logs:
+			for _ in range(50):
+				sensor.fail = True
+				await sensor.update()
+				sensor.fail = False
+				await sensor.update()
+		self.assertEqual(logs.output, ["WARNING:corely.sensors:a read failed: gone"])
+
+	async def test_a_sensor_steady_again_logs_the_end_of_its_incident(self):
+		sensor = FixedSensor("a", {'x': 1})
+		with self.assertLogs("corely.sensors", level="WARNING") as logs:
+			for _ in range(3):
+				sensor.fail = True
+				await sensor.update()
+				sensor.fail = False
+				await sensor.update()
+			for _ in range(Sensor.steady_after):
+				await sensor.update()
+			sensor.fail = True
+			await sensor.update()
+		self.assertEqual(logs.output, [
+			"WARNING:corely.sensors:a read failed: gone",
+			"WARNING:corely.sensors:a steady again after 3 failed reads",
+			"WARNING:corely.sensors:a read failed: gone",
+		])
+
 	async def test_failed_read_empties_latest_and_keeps_the_error(self):
 		sensor = FixedSensor("a", {'x': 1})
 		await sensor.update()

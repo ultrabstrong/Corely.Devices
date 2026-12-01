@@ -7,7 +7,7 @@
 - **Flat readings**: one dict of named values across every sensor
 - **Bad readings rejected**: values a chip should never produce count as failures
 - **Recovery**: a failing sensor is reopened, and a stuck I2C bus is freed
-- **Logged once per incident**: when a failure streak starts and ends, never per reading
+- **Logged once per incident**: when a sensor starts failing, and when it has read correctly `steady_after` times in a row (30 by default), never per reading; a sensor that keeps failing and recovering is one incident, not many
 
 ## Usage
 

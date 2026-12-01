@@ -37,8 +37,10 @@ Staying up unattended:
 - After `reopen_after` failures in a row the sampler re-opens that sensor;
   when every sensor is failing it recovers the I2C bus first (recover_i2c,
   given to it by the app).
-- Failures are logged through `logging` once per incident - when a streak
-  starts and when it ends - never every second.
+- Failures are logged through `logging` once per incident - when it starts
+  and when the sensor has read correctly `steady_after` times in a row -
+  never every second, and not again and again for a sensor that keeps
+  failing and recovering.
 """
 
 import asyncio
@@ -63,6 +65,7 @@ class Sensor:
 	name = "sensor"
 	errors = (OSError, RuntimeError, SensorError)	# What counts as a failed read
 	stuck_after = None	# Identical reads in a row that mean "stopped updating"
+	steady_after = 30
 
 	def __init__(self, debug=False):
 		"""
@@ -77,6 +80,8 @@ class Sensor:
 		self.reopens = 0
 		self._last = None
 		self._repeats = 0
+		self._incident = 0
+		self._good = 0
 
 	def open(self):
 		"""Override: create the driver. Called once by the constructor, and
@@ -119,15 +124,21 @@ class Sensor:
 			self.failures += 1
 			self.consecutive_failures += 1
 			reason = str(e) or type(e).__name__	# Some driver errors carry no message
-			if self.consecutive_failures == 1:
+			if not self._incident:
 				_log.warning("%s read failed: %s", self.name, reason)
+			self._incident += 1
+			self._good = 0
 			if self.debug:
 				print(f"{self.name}: read failed: {reason}")
 			return self.latest
 
-		if self.consecutive_failures:
-			_log.warning("%s recovered after %d failed reads", self.name, self.consecutive_failures)
 		self.consecutive_failures = 0
+		if self._incident:
+			self._good += 1
+			if self._good >= self.steady_after:
+				_log.warning("%s steady again after %d failed reads", self.name, self._incident)
+				self._incident = 0
+				self._good = 0
 		self.latest = readings
 		self.error = None
 		return readings
