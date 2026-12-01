@@ -8,6 +8,7 @@ import asyncio
 import unittest
 
 import harness  # noqa: F401
+from corely.led import ramp_wave
 
 from corely.rgb_led import (
 	BLACK,
@@ -276,6 +277,43 @@ class PulseTests(unittest.IsolatedAsyncioTestCase):
 		red = rgb._channels[0].duties
 		self.assertGreater(len({duty for duty in red if 0 < duty < FULL}), 5)
 		self.assertTrue(any(b < a for a, b in zip(red, red[1:])))
+
+	async def test_pulse_starts_dark_by_default(self):
+		rgb = RgbLed(7, 8, 9, channel_scale=RAW)
+		rgb.pulse(PULSE_MS, colour=BLUE)
+		rgb.on()
+		await asyncio.sleep_ms(1)
+		rgb.off()
+
+		self.assertEqual(rgb._channels[2].duties[1], 0)
+
+	async def test_pulse_starts_lit_from_180_degrees(self):
+		rgb = RgbLed(7, 8, 9, channel_scale=RAW)
+		rgb.pulse(PULSE_MS, colour=BLUE, start_degrees=180)
+		rgb.on()
+		await asyncio.sleep_ms(1)
+		rgb.off()
+
+		self.assertEqual(rgb._channels[2].duties[1], FULL)
+
+	async def test_pulsing_view_starts_where_it_is_told(self):
+		rgb = RgbLed(7, 8, 9, channel_scale=RAW)
+		view = rgb.pulsing(BLUE, PULSE_MS, start_degrees=180)
+		view.on()
+		await asyncio.sleep_ms(1)
+		view.off()
+
+		self.assertEqual(rgb._channels[2].duties[1], FULL)
+
+	async def test_pulsing_view_drives_the_shape_it_is_given(self):
+		rgb = RgbLed(7, 8, 9, channel_scale=RAW)
+		view = rgb.pulsing(BLUE, PULSE_MS, shape=ramp_wave)
+		view.on()
+		await asyncio.sleep_ms(int(PULSE_MS * 1.5))
+		view.off()
+
+		blue = rgb._channels[2].duties[1:-1]
+		self.assertGreater(max(a - b for a, b in zip(blue, blue[1:])), FULL // 2)
 
 	async def test_pulse_keeps_the_hue(self):
 		"""Both channels of an orange fade together, so it stays orange."""

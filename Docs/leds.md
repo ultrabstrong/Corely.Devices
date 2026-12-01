@@ -20,6 +20,21 @@ Led(2, active_high=False)          # lights when the pin goes low
 
 Blink only needs full or nothing, so it works on a plain digital pin. Pulse needs the levels in between, so it sets up PWM and raises on a pin without it.
 
+A pulse starts dark and is brightest halfway through. `start_degrees` starts it elsewhere on the cycle: 0 is dark, 180 is full, and any angle wraps. Start a status light at 180 so it shows the moment it turns on:
+
+```python
+Led(18).pulse(2000, start_degrees=180)
+rgb.pulsing('blue', 2000, start_degrees=180)
+```
+
+`shape` changes how a pulse moves. `sine_wave` (the default) breathes evenly; `ramp_wave` climbs slowly, then faster, to full and drops dark at once, like something building up; `heartbeat_wave` rises quickly and fades slowly. A shape is any function from a fraction of the cycle (0 to 1) to a level (0 to 1), so a new one is a few lines:
+
+```python
+from corely.led import ramp_wave, heartbeat_wave
+Led(18).pulse(1500, shape=ramp_wave)
+rgb.pulsing('red', 1200, shape=heartbeat_wave)
+```
+
 ### RGB LEDs
 
 ```python

@@ -25,7 +25,7 @@ import asyncio
 from machine import Pin, PWM
 
 from corely.action import Action, TaskAction
-from corely.led import sine_wave, square_wave
+from corely.led import sine_wave, square_wave, start_step
 
 
 # Named colours, as (red, green, blue) 0-255.
@@ -160,6 +160,8 @@ class RgbLed(TaskAction):
 
 		self.blink_interval_ms = self.DEFAULT_BLINK_MS
 		self.pulse_ms = self.DEFAULT_PULSE_MS
+		self.pulse_start_degrees = 0
+		self.pulse_shape = sine_wave
 		self.rainbow_cycle_ms = self.DEFAULT_RAINBOW_MS
 		self._mode = _MODE_SOLID
 		self._active = False
@@ -215,7 +217,7 @@ class RgbLed(TaskAction):
 			self.colour = resolve_colour(colour)
 		self._switch_mode(_MODE_BLINK)
 
-	def pulse(self, period_ms=None, colour=None):
+	def pulse(self, period_ms=None, colour=None, start_degrees=None, shape=None):
 		"""Switch to pulsing - fading the colour up and down - taking effect
 		immediately if lit.
 
@@ -223,11 +225,19 @@ class RgbLed(TaskAction):
 			period_ms: Time for one full breath, dark to full to dark, or None
 				to keep the current one
 			colour: New colour, or None to keep the current one
+			start_degrees: Where the cycle starts, 0 dark to 180 full, or None
+				to keep the current one
+			shape: sine_wave, ramp_wave, heartbeat_wave or any function from
+				a fraction of the cycle to a level, or None to keep the current one
 		"""
 		if period_ms is not None:
 			self.pulse_ms = period_ms
 		if colour is not None:
 			self.colour = resolve_colour(colour)
+		if start_degrees is not None:
+			self.pulse_start_degrees = start_degrees
+		if shape is not None:
+			self.pulse_shape = shape
 		self._switch_mode(_MODE_PULSE)
 
 	def rainbow(self, cycle_ms=None):
@@ -260,26 +270,27 @@ class RgbLed(TaskAction):
 		"""An Action that cycles the rainbow while active."""
 		return _RgbMode(self, _MODE_RAINBOW, cycle_ms=cycle_ms)
 
-	def pulsing(self, colour, period_ms=None):
+	def pulsing(self, colour, period_ms=None, start_degrees=0, shape=sine_wave):
 		"""An Action that pulses this colour while active."""
-		return _RgbMode(self, _MODE_PULSE, colour=colour, interval_ms=period_ms)
+		return _RgbMode(self, _MODE_PULSE, colour=colour, interval_ms=period_ms, start_degrees=start_degrees,
+			shape=shape)
 
 	async def run(self):
 		if self._mode == _MODE_BLINK:
 			# Two steps of one interval each: lit, then dark.
 			await self._wave_loop(square_wave, 2, 2 * self.blink_interval_ms)
 		elif self._mode == _MODE_PULSE:
-			await self._wave_loop(sine_wave, self.PULSE_STEPS, self.pulse_ms)
+			await self._wave_loop(self.pulse_shape, self.PULSE_STEPS, self.pulse_ms,
+				start_step(self.pulse_start_degrees, self.PULSE_STEPS))
 		else:
 			await self._rainbow_loop()
 
 	def cleanup(self):
 		self._write(BLACK)
 
-	async def _wave_loop(self, shape, steps, period_ms):
+	async def _wave_loop(self, shape, steps, period_ms, step=0):
 		"""Walk a waveform over the current colour, one level per step."""
 		step_ms = max(1, period_ms // steps)
-		step = 0
 		while True:
 			self._write(self.colour, shape(step / steps))
 			step = (step + 1) % steps
@@ -329,12 +340,14 @@ class _RgbMode(Action):
 	than directly.
 	"""
 
-	def __init__(self, rgb, mode, colour=None, interval_ms=None, cycle_ms=None):
+	def __init__(self, rgb, mode, colour=None, interval_ms=None, cycle_ms=None, start_degrees=0, shape=sine_wave):
 		self.rgb = rgb
 		self.mode = mode
 		self.colour = resolve_colour(colour) if colour is not None else None
 		self.interval_ms = interval_ms
 		self.cycle_ms = cycle_ms
+		self.start_degrees = start_degrees
+		self.shape = shape
 
 	def on(self):
 		if self.mode == _MODE_SOLID:
@@ -342,7 +355,8 @@ class _RgbMode(Action):
 		elif self.mode == _MODE_BLINK:
 			self.rgb.blink(interval_ms=self.interval_ms, colour=self.colour)
 		elif self.mode == _MODE_PULSE:
-			self.rgb.pulse(period_ms=self.interval_ms, colour=self.colour)
+			self.rgb.pulse(period_ms=self.interval_ms, colour=self.colour, start_degrees=self.start_degrees,
+				shape=self.shape)
 		else:
 			self.rgb.rainbow(cycle_ms=self.cycle_ms)
 		self.rgb.on()

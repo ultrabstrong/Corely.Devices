@@ -9,7 +9,7 @@ import unittest
 
 import harness  # noqa: F401
 
-from corely.led import Led
+from corely.led import HEARTBEAT_RISE, Led, heartbeat_wave, ramp_wave, start_step
 
 
 BLINK_MS = 10
@@ -259,6 +259,77 @@ class PulseTests(unittest.IsolatedAsyncioTestCase):
 		rises = any(b > a for a, b in zip(duties, duties[1:]))
 		falls = any(b < a for a, b in zip(duties, duties[1:]))
 		self.assertTrue(rises and falls)
+
+	async def test_pulse_starts_dark_by_default(self):
+		led = Led(18)
+		led.pulse(PULSE_MS)
+
+		duties = await self.pulse_duties(led, cycles=0.2)
+
+		self.assertEqual(duties[0], 0)
+
+	async def test_pulse_starts_lit_from_180_degrees(self):
+		led = Led(18)
+		led.pulse(PULSE_MS, start_degrees=180)
+
+		duties = await self.pulse_duties(led, cycles=0.2)
+
+		self.assertEqual(duties[0], 65535)
+		self.assertLess(duties[-1], duties[0])
+
+	async def test_pulsing_view_starts_where_it_is_told(self):
+		led = Led(18)
+		lit = led.pulsing(PULSE_MS, start_degrees=180)
+		lit.on()
+		await asyncio.sleep_ms(1)
+		lit.off()
+		dark = led.pulsing(PULSE_MS)
+		dark.on()
+		await asyncio.sleep_ms(1)
+		dark.off()
+
+		duties = led._pwm.duties
+		self.assertIn(65535, duties)
+		self.assertEqual(duties[-2], 0)
+
+	def test_ramp_wave_climbs_slowly_then_fast_to_full(self):
+		levels = [ramp_wave(i / 10) for i in range(11)]
+		self.assertEqual(levels[0], 0)
+		self.assertAlmostEqual(levels[-1], 1.0)
+		self.assertTrue(all(b > a for a, b in zip(levels, levels[1:])))
+		self.assertLess(levels[5], 0.3)
+		self.assertGreater(levels[10] - levels[9], levels[1] - levels[0])
+
+	def test_heartbeat_wave_rises_fast_and_fades_slowly(self):
+		self.assertEqual(heartbeat_wave(0), 0)
+		self.assertAlmostEqual(heartbeat_wave(HEARTBEAT_RISE), 1.0)
+		self.assertAlmostEqual(heartbeat_wave(1), 0)
+		self.assertGreater(heartbeat_wave(0.5), heartbeat_wave(0.75))
+
+	async def test_pulse_follows_the_shape_it_is_given(self):
+		led = Led(18)
+		led.pulse(PULSE_MS, shape=ramp_wave)
+
+		duties = await self.pulse_duties(led)
+
+		drops = [a - b for a, b in zip(duties, duties[1:]) if b < a]
+		rises = [b - a for a, b in zip(duties, duties[1:]) if b > a]
+		self.assertGreater(max(drops), 65535 // 2)
+		self.assertLess(max(rises), 65535 // 2)
+
+	async def test_pulsing_view_keeps_its_shape(self):
+		led = Led(18)
+		view = led.pulsing(PULSE_MS, shape=heartbeat_wave)
+		view.on()
+		await asyncio.sleep_ms(1)
+		view.off()
+
+		self.assertIs(led.pulse_shape, heartbeat_wave)
+
+	def test_start_step_wraps_any_angle_onto_the_cycle(self):
+		for degrees, step in ((0, 0), (180, 8), (90, 4), (540, 8), (-90, 12), (360, 0)):
+			with self.subTest(degrees):
+				self.assertEqual(start_step(degrees, PULSE_STEPS), step)
 
 	async def test_brightness_caps_the_pulse(self):
 		led = Led(18, brightness=0.5)

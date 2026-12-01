@@ -19,7 +19,7 @@ active_high=False.
 """
 
 import asyncio
-from math import cos, pi
+from math import cos, pi, tan
 from machine import Pin, PWM
 
 from corely.action import Action, TaskAction
@@ -35,9 +35,27 @@ def square_wave(fraction):
 	return 1.0 if fraction < 0.5 else 0.0
 
 
+def start_step(start_degrees, steps):
+	return round((start_degrees % 360) * steps / 360) % steps
+
+
 def sine_wave(fraction):
 	"""Pulse: dark at the start and end of each cycle, full in the middle."""
 	return (1 - cos(2 * pi * fraction)) / 2
+
+
+RAMP_STEEPNESS = 1.3
+HEARTBEAT_RISE = 0.15
+
+
+def ramp_wave(fraction):
+	return tan(fraction * RAMP_STEEPNESS) / tan(RAMP_STEEPNESS)
+
+
+def heartbeat_wave(fraction):
+	if fraction < HEARTBEAT_RISE:
+		return fraction / HEARTBEAT_RISE
+	return ((1 - fraction) / (1 - HEARTBEAT_RISE)) ** 2
 
 
 class Led(TaskAction):
@@ -77,6 +95,8 @@ class Led(TaskAction):
 		self.led = self.pin  # Kept for callers that poke the pin directly
 		self.blink_interval_ms = blink_interval_ms
 		self.pulse_ms = self.DEFAULT_PULSE_MS
+		self.pulse_start_degrees = 0
+		self.pulse_shape = sine_wave
 		self.debug = debug
 		self._mode = _BLINK if blink_interval_ms is not None else _SOLID
 		self._active = False
@@ -161,7 +181,7 @@ class Led(TaskAction):
 			self.blink_interval_ms = self.DEFAULT_BLINK_MS
 		self._switch_mode(_BLINK)
 
-	def pulse(self, period_ms=None):
+	def pulse(self, period_ms=None, start_degrees=None, shape=None):
 		"""Switch to pulsing - fading up and down - taking effect immediately
 		if the LED is on.
 
@@ -171,9 +191,17 @@ class Led(TaskAction):
 		Args:
 			period_ms: Time for one full breath, dark to full to dark, or None
 				to keep the current one (DEFAULT_PULSE_MS at first)
+			start_degrees: Where the cycle starts, 0 dark to 180 full, or None
+				to keep the current one
+			shape: sine_wave, ramp_wave, heartbeat_wave or any function from
+				a fraction of the cycle to a level, or None to keep the current one
 		"""
 		if period_ms is not None:
 			self.pulse_ms = period_ms
+		if start_degrees is not None:
+			self.pulse_start_degrees = start_degrees
+		if shape is not None:
+			self.pulse_shape = shape
 		self._ensure_pwm()
 		self._switch_mode(_PULSE)
 
@@ -193,19 +221,20 @@ class Led(TaskAction):
 		"""An Action that lights this LED steadily while active."""
 		return _LedMode(self, _SOLID)
 
-	def pulsing(self, period_ms=None):
+	def pulsing(self, period_ms=None, start_degrees=0, shape=sine_wave):
 		"""An Action that pulses this LED while active. Needs PWM."""
-		return _LedMode(self, _PULSE, period_ms or self.pulse_ms)
+		return _LedMode(self, _PULSE, period_ms or self.pulse_ms, start_degrees, shape)
 
 	async def run(self):
+		step = 0
 		if self._mode == _PULSE:
-			shape, steps, period_ms = sine_wave, self.PULSE_STEPS, self.pulse_ms
+			shape, steps, period_ms = self.pulse_shape, self.PULSE_STEPS, self.pulse_ms
+			step = start_step(self.pulse_start_degrees, steps)
 		else:
 			# Two steps of one interval each: exactly the old blink.
 			shape, steps, period_ms = square_wave, 2, 2 * self.blink_interval_ms
 
 		step_ms = max(1, period_ms // steps)
-		step = 0
 		while True:
 			self._write_level(shape(step / steps))
 			step = (step + 1) % steps
@@ -256,10 +285,12 @@ class _LedMode(Action):
 	Created by Led.steady(), .blinking() and .pulsing() rather than directly.
 	"""
 
-	def __init__(self, led, mode, interval_ms=None):
+	def __init__(self, led, mode, interval_ms=None, start_degrees=0, shape=sine_wave):
 		self.led = led
 		self.mode = mode
 		self.interval_ms = interval_ms
+		self.start_degrees = start_degrees
+		self.shape = shape
 
 	@property
 	def blink_interval_ms(self):
@@ -272,7 +303,7 @@ class _LedMode(Action):
 		elif self.mode == _BLINK:
 			self.led.blink(self.interval_ms)
 		else:
-			self.led.pulse(self.interval_ms)
+			self.led.pulse(self.interval_ms, self.start_degrees, self.shape)
 		self.led.on()
 
 	def off(self):
