@@ -22,6 +22,8 @@ _single_request_session = None
 def _session():
 	global _single_request_session
 	if _single_request_session is None:
+		import gc
+		gc.collect()
 		import aiohttp
 
 		class SingleRequestSession(aiohttp.ClientSession):
@@ -71,6 +73,8 @@ class TrustedRoots:
 
 	def context(self):
 		if self._context is None:
+			import gc
+			gc.collect()
 			roots = self.load()
 			if not roots:
 				raise TlsError("no trusted root certificates in " + self.folder)

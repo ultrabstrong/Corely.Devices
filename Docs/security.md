@@ -42,11 +42,17 @@ await https.fetch("https://api.example.com/big.bin", sink)    # sink(chunk) for 
 | Step | Time |
 |------|------|
 | Expanding a private key (once) | 0.8 s |
-| Signing | 1.1 s |
+| Signing with the key already expanded | 0.6 s |
 | Verifying | 1.1 s |
 | A request with its TLS handshake | about 2.3 s |
 
-Signing leaves big integers behind: run `gc.collect()` after signing and before opening a TLS connection, or the handshake can fail with `ENOMEM`.
+## Memory
+
+A TLS handshake needs one contiguous block of 9216 bytes, so what breaks it is fragmentation, not a shortage of free memory. Measured on a Pico 2 W: when the SHA-512 constants and the curve constants were computed after import, in the middle of the big integer math, about 90 long-lived integers ended up scattered across the heap. After one signature the largest free block fell from about 420 KB to 9 KB, with 385 KB still free, and every TLS connection failed with `ENOMEM`. With the constants written as literals, the largest free block after signing was about 140 KB and HTTPS worked.
+
+- **Constants are literals.** `signature.py` computes nothing at import and fills no table later; a test checks each literal against its formula in CPython.
+- **Long-lived objects are made before heavy work, or straight after a `gc.collect()`.** The provider collects before storing its expanded key, so the key lands low in the heap. `TrustedRoots.context()` and the HTTP session class collect before they are made; call `roots.context()` once at boot, before any signing, so the TLS context sits low too.
+- Run `gc.collect()` after signing and before opening a TLS connection.
 
 ## Notes
 - The stock `RPI_PICO2_W` MicroPython 1.27 build has no Bluetooth pairing (`ble.config(bond=..., le_secure=...)` is refused, `gap_pair` is absent), so a Bluetooth link to the board is unencrypted unless the firmware is built with pairing enabled or the messages are encrypted.

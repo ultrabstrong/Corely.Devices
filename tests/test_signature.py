@@ -88,5 +88,68 @@ class MicroPythonGapTests(unittest.TestCase):
 				self.assertIsNone(re.search(pattern, source))
 
 
+def _primes(count):
+	found = []
+	n = 2
+	while len(found) < count:
+		if all(n % p for p in found if p * p <= n):
+			found.append(n)
+		n += 1
+	return found
+
+
+def _root(n, k):
+	x = 1 << ((n.bit_length() + k - 1) // k + 1)
+	while True:
+		y = ((k - 1) * x + n // (x ** (k - 1))) // k
+		if y >= x:
+			return x
+		x = y
+
+
+class ConstantTests(unittest.TestCase):
+	def test_sha512_constants_are_the_cube_and_square_roots_of_the_first_primes(self):
+		primes = _primes(80)
+		mask = (1 << 64) - 1
+		self.assertEqual(signature._SHA_K, tuple(_root(p << 192, 3) & mask for p in primes))
+		self.assertEqual(signature._SHA_H, tuple(_root(p << 128, 2) & mask for p in primes[:8]))
+
+	def test_curve_constants_follow_rfc_8032(self):
+		p = 2 ** 255 - 19
+		self.assertEqual(signature.P, p)
+		self.assertEqual(signature.Q, 2 ** 252 + 27742317777372353535851937790883648493)
+		self.assertEqual(signature.MASK64, (1 << 64) - 1)
+		self.assertEqual(signature.D, -121665 * pow(121666, p - 2, p) % p)
+		self.assertEqual(signature.SQRT_M1, pow(2, (p - 1) // 4, p))
+		gy = 4 * pow(5, p - 2, p) % p
+		self.assertEqual(signature.G, (signature._recover_x(gy, 0), gy, 1, signature._recover_x(gy, 0) * gy % p))
+		self.assertEqual(signature.G[0] % 2, 0)
+
+
+class MemoryRuleTests(unittest.TestCase):
+	def test_no_module_level_container_is_filled_after_import(self):
+		with open(SOURCE, encoding="utf-8") as f:
+			source = f.read()
+		for pattern in (r"^\w+\s*=\s*\{", r"^\w+\s*=\s*\[", r"^\w+\s*=\s*(dict|list)\(",
+						r"^\s*global\s"):
+			with self.subTest(pattern):
+				self.assertIsNone(re.search(pattern, source, re.MULTILINE))
+		for name, value in vars(signature).items():
+			if name.startswith("__"):
+				continue
+			with self.subTest(name):
+				self.assertNotIsInstance(value, (dict, list, set, bytearray))
+
+	def test_expanded_key_is_stored_after_collecting_the_math(self):
+		calls = []
+		real = signature.gc.collect
+		signature.gc.collect = lambda: calls.append(True)
+		self.addCleanup(lambda: setattr(signature.gc, "collect", real))
+		provider = Ed25519SignatureProvider()
+		provider.public_key(bytes(range(32)))
+		provider.public_key(bytes(range(32)))
+		self.assertEqual(len(calls), 1)
+
+
 if __name__ == "__main__":
 	unittest.main()
