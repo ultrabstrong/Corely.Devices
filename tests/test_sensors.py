@@ -1,14 +1,8 @@
-"""Sensors: one shape per board, errors contained, and a sampler that owns them.
-
-The drivers are stubbed (tests/stubs), so this checks Corely's own wiring -
-what each wrapper asks of its driver and what it hands back - not the chips.
-"""
-
 import asyncio
 import unittest
 from unittest import mock
 
-import harness  # noqa: F401
+import harness
 
 import machine
 from corely.sensors import Bme280, Sensor, SensorSampler, Sgp40, Tsl2591, recover_i2c
@@ -16,14 +10,12 @@ from sgp40 import crc8
 
 
 class FakeI2C:
-	"""Records writes; serves reads from preset register contents."""
-
 	def __init__(self):
 		self.writes = []
 		self.memory = {}
 		self.reads = []
 		self.fail = False
-		self.sent = []		# Plain writeto() calls, as (addr, bytes)
+		self.sent = []
 
 	def writeto(self, addr, buf):
 		if self.fail:
@@ -53,7 +45,6 @@ class FakeI2C:
 
 
 def bme280_data(raw_temp, raw_press, raw_hum):
-	"""The 8 bytes at 0xF7: pressure and temperature as 20-bit, humidity 16."""
 	def twenty(value):
 		value <<= 4
 		return [(value >> 16) & 0xFF, (value >> 8) & 0xFF, value & 0xFF]
@@ -61,21 +52,16 @@ def bme280_data(raw_temp, raw_press, raw_hum):
 
 
 def sgp40_reply(raw):
-	"""What the SGP40 sends back: the 16-bit signal and its CRC."""
 	msb, lsb = raw >> 8, raw & 0xFF
 	return bytes([msb, lsb, crc8(msb, lsb)])
 
 
 class Climate:
-	"""Stands in for a Bme280 as the SGP40's compensation source."""
-
 	def __init__(self, latest):
 		self.latest = latest
 
 
 class FixedSensor(Sensor):
-	"""Returns set readings, or raises if told to."""
-
 	def __init__(self, name, readings):
 		super().__init__()
 		self.name = name
@@ -151,7 +137,6 @@ class SensorBaseTests(unittest.IsolatedAsyncioTestCase):
 		self.assertIsNone(sensor.error)
 
 	async def test_programming_errors_are_not_swallowed(self):
-		"""Only I/O errors count as a failed read; a bug must still surface."""
 		class Broken(Sensor):
 			async def read(self):
 				raise NameError("typo")
@@ -168,7 +153,6 @@ class Bme280Tests(unittest.IsolatedAsyncioTestCase):
 		Bme280(self.i2c)
 
 		registers = [register for _, register, _ in self.i2c.writes]
-		# Config while still asleep, then humidity, then normal mode last.
 		self.assertEqual(registers[-3:], [0xF5, 0xF2, 0xF4])
 		ctrl_meas = self.i2c.writes[-1][2][0]
 		self.assertEqual(ctrl_meas & 0b11, 0b11)
@@ -239,7 +223,6 @@ class Sgp40Tests(unittest.IsolatedAsyncioTestCase):
 		return sensor
 
 	def sent_parameters(self):
-		"""(humidity word, temperature word) from the last measure command."""
 		_, register, data = self.i2c.writes[-1]
 		self.assertEqual(register, 0x260f)
 		return (data[0] << 8 | data[1], data[3] << 8 | data[4])
@@ -292,7 +275,6 @@ class Sgp40Tests(unittest.IsolatedAsyncioTestCase):
 		self.assertEqual((await sensor.read())['voc_index'], 100)
 
 	async def test_every_sample_feeds_the_algorithm(self):
-		"""The algorithm learns from warm-up samples too."""
 		sensor = self.make()
 		for raw in (26000, 26100, 26200):
 			self.i2c.reads.append(sgp40_reply(raw))
@@ -380,12 +362,9 @@ class SensorSamplerTests(unittest.IsolatedAsyncioTestCase):
 
 
 class ValidationTests(unittest.IsolatedAsyncioTestCase):
-	"""Readings the chip should never produce count as failed reads."""
-
 	async def test_bme280_reading_on_a_driver_clamp_is_rejected(self):
 		i2c = FakeI2C()
 		sensor = Bme280(i2c)
-		# The stub divides raw temperature by 10000: 850000 is exactly 85C.
 		i2c.memory[(0x76, 0xF7)] = bme280_data(850000, 836300, 30600)
 
 		self.assertEqual(await sensor.update(), {})
@@ -432,7 +411,6 @@ class ValidationTests(unittest.IsolatedAsyncioTestCase):
 			self.assertEqual(await sensor.update(), {'x': i})
 
 	async def test_light_sensor_has_no_stuck_check(self):
-		"""A dark room reads 0 for hours, legitimately."""
 		sensor = Tsl2591(FakeI2C())
 		sensor._chip.raw = (0, 0)
 		sensor._chip.lux_value = 0.0
@@ -453,8 +431,6 @@ class ValidationTests(unittest.IsolatedAsyncioTestCase):
 
 
 class RecoveryTests(unittest.IsolatedAsyncioTestCase):
-	"""The sampler re-opens failing sensors, and recovers the bus if all fail."""
-
 	def make(self, *sensors, **kwargs):
 		recoveries = []
 		sampler = SensorSampler(
@@ -547,9 +523,6 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
 
 
 class FakeBusPin:
-	"""Pins on one shared fake bus: SDA stays held low by a stuck slave until
-	SCL has been clocked `release_after` times."""
-
 	OPEN_DRAIN = 'OPEN_DRAIN'
 	IN = 'IN'
 	PULL_UP = 'PULL_UP'
@@ -602,19 +575,16 @@ class RecoverI2CTests(unittest.TestCase):
 		_, bus = self.run_recovery(release_after=2)
 
 		self.assertEqual(bus['stops'], 1)
-		self.assertEqual(bus[6], 1)		# SDA released
-		self.assertEqual(bus[7], 1)		# SCL high
+		self.assertEqual(bus[6], 1)
+		self.assertEqual(bus[7], 1)
 
 
 class LightInterruptTests(unittest.TestCase):
-	"""The TSL2591's INT pin as a wake source."""
-
 	def setUp(self):
 		self.i2c = FakeI2C()
 		self.sensor = Tsl2591(self.i2c)
 
 	def registers(self):
-		"""Each register's last written value, from command-bit writes."""
 		values = {}
 		for _, data in self.i2c.sent:
 			if len(data) == 2:
@@ -622,18 +592,16 @@ class LightInterruptTests(unittest.TestCase):
 		return values
 
 	def test_open_leaves_interrupts_off(self):
-		"""The driver alone leaves INT stuck low; Corely switches it off."""
 		self.assertEqual(self.i2c.sent[-1], (0x29, bytes([0xA0, 0x03])))
 
 	def test_below_threshold_in_raw_counts(self):
 		self.sensor.set_light_interrupt(below_lux=5)
 
 		r = self.registers()
-		# 25x gain, 100ms: 100 * 25 / 408 counts per lux, so 5 lux is 30.
 		self.assertEqual(r[0x04] | r[0x05] << 8, 30)
 		self.assertEqual(r[0x06] | r[0x07] << 8, 60000)
 		self.assertEqual(r[0x0C], 3)
-		self.assertEqual(r[0x00], 0x13)		# Measuring, persist-filtered interrupt on
+		self.assertEqual(r[0x00], 0x13)
 
 	def test_above_threshold(self):
 		self.sensor.set_light_interrupt(above_lux=100)

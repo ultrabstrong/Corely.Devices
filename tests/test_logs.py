@@ -1,19 +1,15 @@
-"""Logs: rotation caps the flash used, lines carry boot and uptime."""
-
 import logging
 import os
 import shutil
 import tempfile
 import unittest
 
-import harness  # noqa: F401
+import harness
 
 from corely.logs import RotatingFileHandler, boot_number, format_exception, utc_stamp
 
 
 class Record:
-	"""What MicroPython's logging hands a handler."""
-
 	def __init__(self, message, levelno=40, levelname="ERROR", name="test"):
 		self.message = message
 		self.levelno = levelno
@@ -54,7 +50,6 @@ class LineFormatTests(LogTestCase):
 		self.assertFalse(os.path.exists(self.path))
 
 	def test_works_as_a_cpython_logging_handler(self):
-		"""Corely's own modules log through whatever `logging` is present."""
 		handler = self.make(boot=1)
 		logger = logging.getLogger("test.logs")
 		logger.addHandler(handler)

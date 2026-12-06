@@ -1,10 +1,8 @@
-"""WiFi connection handling and the connectivity state machine."""
-
 import asyncio
 import unittest
 from unittest import mock
 
-import harness  # noqa: F401
+import harness
 
 from corely import wifi
 from corely.action import Action
@@ -31,8 +29,6 @@ class FlagAction(Action):
 
 
 class FakeWiFi:
-	"""Stands in for WiFiConnection so the monitor can be driven directly."""
-
 	def __init__(self):
 		self.connecting = False
 		self.connected = False
@@ -101,8 +97,6 @@ class WiFiConnectionTests(unittest.IsolatedAsyncioTestCase):
 		await self.wifi.connect(timeout_ms=200)
 		worker.cancel()
 
-		# A blocking connect would have pinned this at 1. The window is wide
-		# because PC timer granularity is far coarser than the device's.
 		self.assertGreater(len(ticks), 3)
 
 	async def test_disconnect(self):
@@ -204,11 +198,9 @@ class WiFiMonitorTests(unittest.IsolatedAsyncioTestCase):
 		with self.online():
 			await self.run_monitor(ms=120)
 
-		# Several check intervals elapsed, but the action was turned on once.
 		self.assertEqual(self.connected.on_calls, 1)
 
 	async def test_slow_internet_check_does_not_block_other_tasks(self):
-		"""The old blocking socket froze buttons and LEDs; this must not."""
 		self.wifi.connected = True
 		ticks = []
 
@@ -222,8 +214,6 @@ class WiFiMonitorTests(unittest.IsolatedAsyncioTestCase):
 			await self.run_monitor(ms=200)
 			worker.cancel()
 
-		# A blocking check would have pinned this at 1. The window is wide
-		# because PC timer granularity is far coarser than the device's.
 		self.assertGreater(len(ticks), 3)
 
 	async def test_hanging_check_eventually_reports_no_internet(self):
@@ -257,7 +247,7 @@ class StayConnectedTests(unittest.IsolatedAsyncioTestCase):
 		self.keeper.on()
 		await asyncio.sleep_ms(50)
 
-		self.wifi.wlan.disconnect()		# The router went away and came back
+		self.wifi.wlan.disconnect()
 		await asyncio.sleep_ms(80)
 
 		self.assertTrue(self.wifi.is_connected())
@@ -266,8 +256,6 @@ class StayConnectedTests(unittest.IsolatedAsyncioTestCase):
 	async def test_backs_off_while_the_network_is_missing(self):
 		self.wifi.wlan.fail_to_connect = True
 		self.keeper.on()
-		# Each attempt takes ~200ms (connect polls the link every 200ms), then
-		# waits 20, 40, 80... - a few tries, not one per poll.
 		await asyncio.sleep_ms(800)
 
 		self.assertGreaterEqual(self.keeper.failures, 2)
@@ -308,7 +296,7 @@ class StayConnectedTests(unittest.IsolatedAsyncioTestCase):
 		self.wifi.wlan.fail_to_connect = True
 		keeper = WiFiStayConnected(self.wifi, timeout_ms=30, retry_ms=60000, poll_ms=10)
 		keeper.on()
-		await asyncio.sleep_ms(300)		# First attempt failed; a minute's wait
+		await asyncio.sleep_ms(300)
 		self.assertEqual(len(self.wifi.wlan.connect_calls), 1)
 
 		self.wifi.wlan.fail_to_connect = False
@@ -319,7 +307,6 @@ class StayConnectedTests(unittest.IsolatedAsyncioTestCase):
 		self.assertEqual(self.wifi.wlan.connect_calls[-1], ('fixed', 'pw'))
 
 	async def test_off_switches_the_radio_off(self):
-		"""Light sleep returns at once while the radio is on."""
 		self.keeper.on()
 		await asyncio.sleep_ms(50)
 

@@ -1,16 +1,9 @@
-"""Led drives the pin, switches modes, and stops cleanly.
-
-Timings are deliberately generous - a PC event loop has much coarser timer
-granularity than the device, so tight intervals only add flakiness.
-"""
-
 import asyncio
 import unittest
 
-import harness  # noqa: F401
+import harness
 
 from corely.led import HEARTBEAT_RISE, Led, heartbeat_wave, ramp_wave, start_step
-
 
 BLINK_MS = 10
 SETTLE_MS = 80
@@ -183,8 +176,6 @@ class ModeSwitchTests(unittest.IsolatedAsyncioTestCase):
 
 
 class PolarityTests(unittest.IsolatedAsyncioTestCase):
-	"""active_high=False: the LED lights when the pin goes low."""
-
 	def test_active_low_inverts_levels(self):
 		led = Led(18, active_high=False)
 
@@ -219,8 +210,6 @@ class PolarityTests(unittest.IsolatedAsyncioTestCase):
 
 
 PULSE_MS = 200
-# Coarse enough that each step (12ms) is not swallowed by the PC timer, fine
-# enough for several distinct levels on the way up.
 PULSE_STEPS = 16
 
 
@@ -233,8 +222,6 @@ class PulseTests(unittest.IsolatedAsyncioTestCase):
 		Led.PULSE_STEPS = self._steps
 
 	async def pulse_duties(self, led, cycles=3):
-		# Three cycles, not one: under a loaded test run the PC timer can
-		# stretch each 12ms step several times over.
 		led.on()
 		await asyncio.sleep_ms(int(PULSE_MS * cycles))
 		duties = list(led._pwm.duties)
@@ -350,7 +337,6 @@ class PulseTests(unittest.IsolatedAsyncioTestCase):
 		self.assertFalse(led.is_blinking)
 
 	async def test_blinking_stays_digital(self):
-		"""The onboard LED has no PWM; blink must not need it."""
 		led = Led(18, blink_interval_ms=BLINK_MS)
 
 		led.on()
@@ -405,7 +391,6 @@ class PulseTests(unittest.IsolatedAsyncioTestCase):
 
 class SharedLedTests(unittest.IsolatedAsyncioTestCase):
 	async def test_two_states_share_one_pin(self):
-		"""The BLE demo's case: blinking while advertising, solid when connected."""
 		led = Led(18)
 		advertising = led.blinking(BLINK_MS)
 		connected = led.steady()
@@ -415,7 +400,6 @@ class SharedLedTests(unittest.IsolatedAsyncioTestCase):
 		self.assertTrue(led.is_blinking)
 		self.assertTrue(led.is_on)
 
-		# The state machine turns the old action off, then the new one on.
 		advertising.off()
 		connected.on()
 		await asyncio.sleep_ms(SETTLE_MS)

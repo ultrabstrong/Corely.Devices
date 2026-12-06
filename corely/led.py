@@ -1,29 +1,8 @@
-"""LED actions.
-
-`pin_number` accepts anything `machine.Pin` does: a GPIO number (18), or a
-board-specific pin name where the port provides one ("LED" is the onboard LED
-on the Pico W and Pico 2 W).
-
-Three modes, all one waveform walk under the hood: solid, blink (a square
-wave) and pulse (a sine - a slow breath). Blink only ever asks for full or
-nothing, which a plain digital pin can do; pulse needs the levels in between,
-so it needs PWM. That is why blinking works on the Pico W's onboard LED, which
-lives on the wireless chip and has no PWM, and pulsing does not.
-
-Full brightness drives the pin digitally. Anything dimmer, or pulsing, needs
-PWM, which the LED sets up on demand.
-
-Wiring: active-high by default - the pin drives the LED's anode. For an LED
-that lights when the pin goes low (most ESP32 and ESP8266 onboard LEDs) pass
-active_high=False.
-"""
-
 import asyncio
 from math import cos, pi, tan
 from machine import Pin, PWM
 
 from corely.action import Action, TaskAction
-
 
 _SOLID = 'solid'
 _BLINK = 'blink'
@@ -31,7 +10,6 @@ _PULSE = 'pulse'
 
 
 def square_wave(fraction):
-	"""Blink: lit for the first half of each cycle, dark for the second."""
 	return 1.0 if fraction < 0.5 else 0.0
 
 
@@ -40,7 +18,6 @@ def start_step(start_degrees, steps):
 
 
 def sine_wave(fraction):
-	"""Pulse: dark at the start and end of each cycle, full in the middle."""
 	return (1 - cos(2 * pi * fraction)) / 2
 
 
@@ -59,40 +36,18 @@ def heartbeat_wave(fraction):
 
 
 class Led(TaskAction):
-	"""One LED: solid, blinking or pulsing.
-
-	Solid is the default and starts no task, so it costs nothing to run:
-
-		Led(18)                          # on() lights it
-		Led(18, blink_interval_ms=250)   # on() blinks it
-		Led(18).pulse(2000)              # on() breathes, a 2s cycle
-
-	The mode can change while the LED is on, so one object owns the pin for the
-	life of the program rather than several fighting over it.
-	"""
-
 	DEFAULT_BLINK_MS = 500
 	DEFAULT_PULSE_MS = 2000
-	PULSE_STEPS = 50		# Levels per pulse cycle; more is smoother
+	PULSE_STEPS = 50
 	PWM_FREQ = 1000
 
 	def __init__(self, pin_number, blink_interval_ms=None, brightness=1.0,
 				 debug=False, active_high=True):
-		"""
-		Args:
-			pin_number: GPIO pin number (or board pin name) for the LED
-			blink_interval_ms: Time between toggles, or None for solid
-			brightness: 0.0 to 1.0. Below 1.0 switches the pin to PWM, which
-				the board's onboard LED pin may not support.
-			debug: If True, prints debug messages when the LED changes state
-			active_high: True if the pin drives the LED high to light it,
-				False for an LED that lights when the pin goes low
-		"""
 		super().__init__()
 		self.pin_number = pin_number
 		self.active_high = active_high
 		self.pin = Pin(pin_number, Pin.OUT)
-		self.led = self.pin  # Kept for callers that poke the pin directly
+		self.led = self.pin
 		self.blink_interval_ms = blink_interval_ms
 		self.pulse_ms = self.DEFAULT_PULSE_MS
 		self.pulse_start_degrees = 0
@@ -103,8 +58,6 @@ class Led(TaskAction):
 		self._pwm = None
 		self._brightness = 1.0
 
-		# A new output pin reads low, which lights an active-low LED. Start
-		# dark whatever the wiring.
 		self._write_level(0.0)
 
 		if brightness != 1.0:
@@ -112,7 +65,6 @@ class Led(TaskAction):
 
 	@property
 	def is_on(self):
-		"""True while the LED is meant to be lit, blinking or pulsing included."""
 		return self._active
 
 	@property
@@ -128,16 +80,6 @@ class Led(TaskAction):
 		return self._brightness
 
 	def set_brightness(self, brightness):
-		"""Set brightness from 0.0 to 1.0, taking effect immediately if lit.
-
-		Anything below full brightness needs PWM, which is set up the first
-		time it is asked for. Pulsing peaks at this level.
-
-		Raises:
-			ValueError: If brightness is outside 0.0-1.0
-			OSError/TypeError: If the pin cannot do PWM (e.g. the Pico W's
-				onboard LED, which lives on the wireless chip)
-		"""
 		if not 0.0 <= brightness <= 1.0:
 			raise ValueError("brightness must be between 0.0 and 1.0")
 
@@ -159,22 +101,14 @@ class Led(TaskAction):
 
 	def off(self):
 		self._active = False
-		# Cancels the blink or pulse task if there is one, and cleanup()
-		# darkens the pin.
 		super().off()
 		if self.debug:
 			print(f"LED on pin {self.pin_number} OFF")
 
 	def solid(self):
-		"""Switch to steady, taking effect immediately if the LED is on."""
 		self._switch_mode(_SOLID)
 
 	def blink(self, interval_ms=None):
-		"""Switch to blinking, taking effect immediately if the LED is on.
-
-		Args:
-			interval_ms: New interval, or None to keep the current one
-		"""
 		if interval_ms is not None:
 			self.blink_interval_ms = interval_ms
 		elif self.blink_interval_ms is None:
@@ -182,20 +116,6 @@ class Led(TaskAction):
 		self._switch_mode(_BLINK)
 
 	def pulse(self, period_ms=None, start_degrees=None, shape=None):
-		"""Switch to pulsing - fading up and down - taking effect immediately
-		if the LED is on.
-
-		Needs PWM, so it raises on a pin without it, such as the Pico W's
-		onboard LED.
-
-		Args:
-			period_ms: Time for one full breath, dark to full to dark, or None
-				to keep the current one (DEFAULT_PULSE_MS at first)
-			start_degrees: Where the cycle starts, 0 dark to 180 full, or None
-				to keep the current one
-			shape: sine_wave, ramp_wave, heartbeat_wave or any function from
-				a fraction of the cycle to a level, or None to keep the current one
-		"""
 		if period_ms is not None:
 			self.pulse_ms = period_ms
 		if start_degrees is not None:
@@ -206,23 +126,12 @@ class Led(TaskAction):
 		self._switch_mode(_PULSE)
 
 	def blinking(self, interval_ms=None):
-		"""An Action that blinks this LED while active.
-
-		Lets two states share one LED without fighting over the pin - a state
-		machine holds one of these per state:
-
-			onboard = Led("LED")
-			advertising_action = onboard.blinking(500)
-			connected_action = onboard.steady()
-		"""
 		return _LedMode(self, _BLINK, interval_ms or self.blink_interval_ms or self.DEFAULT_BLINK_MS)
 
 	def steady(self):
-		"""An Action that lights this LED steadily while active."""
 		return _LedMode(self, _SOLID)
 
 	def pulsing(self, period_ms=None, start_degrees=0, shape=sine_wave):
-		"""An Action that pulses this LED while active. Needs PWM."""
 		return _LedMode(self, _PULSE, period_ms or self.pulse_ms, start_degrees, shape)
 
 	async def run(self):
@@ -231,7 +140,6 @@ class Led(TaskAction):
 			shape, steps, period_ms = self.pulse_shape, self.PULSE_STEPS, self.pulse_ms
 			step = start_step(self.pulse_start_degrees, steps)
 		else:
-			# Two steps of one interval each: exactly the old blink.
 			shape, steps, period_ms = square_wave, 2, 2 * self.blink_interval_ms
 
 		step_ms = max(1, period_ms // steps)
@@ -244,7 +152,6 @@ class Led(TaskAction):
 		self._write_level(0.0)
 
 	def _switch_mode(self, mode):
-		"""Change mode, restarting the task if the LED is lit."""
 		self._mode = mode
 		if self._active:
 			super().off()
@@ -259,11 +166,6 @@ class Led(TaskAction):
 			self._pwm.freq(self.PWM_FREQ)
 
 	def _write_level(self, fraction):
-		"""Light the LED to a fraction (0.0-1.0) of its brightness.
-
-		The one place a level becomes a pin write, so polarity and brightness
-		are applied the same way for every mode.
-		"""
 		if self._pwm is None:
 			lit = fraction >= 0.5
 			self.pin.value(1 if lit == self.active_high else 0)
@@ -280,11 +182,6 @@ class Led(TaskAction):
 
 
 class _LedMode(Action):
-	"""Drives a shared Led into one mode while active.
-
-	Created by Led.steady(), .blinking() and .pulsing() rather than directly.
-	"""
-
 	def __init__(self, led, mode, interval_ms=None, start_degrees=0, shape=sine_wave):
 		self.led = led
 		self.mode = mode
@@ -294,7 +191,6 @@ class _LedMode(Action):
 
 	@property
 	def blink_interval_ms(self):
-		"""The blink interval, for a blinking view."""
 		return self.interval_ms if self.mode == _BLINK else None
 
 	def on(self):

@@ -1,8 +1,5 @@
-"""Fake `network` module so lib code can be imported on a PC."""
-
 STA_IF = 'STA_IF'
 
-# The most recently constructed WLAN, so tests can drive it.
 last_wlan = None
 
 
@@ -14,7 +11,6 @@ class WLAN:
 		self._connected = False
 		self.connect_calls = []
 		self.disconnect_calls = 0
-		# When True, connect() never reaches the connected state (tests timeouts).
 		self.fail_to_connect = False
 		last_wlan = self
 

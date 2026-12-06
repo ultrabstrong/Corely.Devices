@@ -7,7 +7,7 @@ import types
 import unittest
 from unittest import mock
 
-import harness  # noqa: F401
+import harness
 
 from corely import tls
 from corely.tls import HttpStatusError, TlsError, TrustedRoots, VerifiedHttps
@@ -84,6 +84,7 @@ class FakeSession:
 
 	def get(self, url, ssl=None):
 		return _Requesting(self._request("GET", url, None, ssl, {}))
+
 
 class TrustedRootsTests(unittest.TestCase):
 	def setUp(self):
@@ -181,6 +182,7 @@ class VerifiedHttpsTests(unittest.TestCase):
 			asyncio.run(self.https.fetch("https://api.test/f", lambda d: None))
 		self.assertEqual(caught.exception.status, 404)
 		self.assertIsInstance(caught.exception, OSError)
+
 
 if __name__ == "__main__":
 	unittest.main()

@@ -1,25 +1,15 @@
-"""TaskAction lifecycle: start, cancel, cleanup, restart.
-
-Timings are deliberately generous. A PC event loop has much coarser timer
-granularity than the device (~15ms on Windows), so a short work interval plus a
-short wait is a coin flip rather than a test.
-"""
-
 import asyncio
 import unittest
 
-import harness  # noqa: F401  (sets up sys.path and MicroPython shims)
+import harness
 
 from corely.action import TaskAction
 
-
-WORK_MS = 5     # how often the fake work loops
-SETTLE_MS = 80  # long enough for several loops, whatever the host granularity
+WORK_MS = 5
+SETTLE_MS = 80
 
 
 class CountingAction(TaskAction):
-	"""Counts loop iterations and cleanups so tests can see the lifecycle."""
-
 	def __init__(self):
 		super().__init__()
 		self.iterations = 0
@@ -35,8 +25,6 @@ class CountingAction(TaskAction):
 
 
 class FinishingAction(TaskAction):
-	"""Work that ends on its own rather than running forever."""
-
 	def __init__(self):
 		super().__init__()
 		self.finished = False
@@ -84,7 +72,6 @@ class TaskActionTests(unittest.IsolatedAsyncioTestCase):
 		action.off()
 		await asyncio.sleep_ms(SETTLE_MS)
 
-		# A second task would have kept counting past the stop.
 		self.assertEqual(action.iterations, first_run)
 
 	async def test_off_is_safe_to_call_twice(self):
@@ -98,7 +85,6 @@ class TaskActionTests(unittest.IsolatedAsyncioTestCase):
 		self.assertFalse(action.is_on)
 
 	async def test_restart_keeps_only_the_new_task(self):
-		"""off() then on() must not let the dying task clean up the new one."""
 		action = CountingAction()
 		action.on()
 		await asyncio.sleep_ms(SETTLE_MS)

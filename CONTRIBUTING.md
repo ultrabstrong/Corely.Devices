@@ -44,7 +44,7 @@ If you find a bug or have a feature request, please open an issue on the [GitHub
 
 ### Coding Style
 - Tabs for indentation
-- Docstrings on classes and public methods, with an `Args:` block
+- No comments or docstrings: names and tests carry the meaning, and `Docs/` carries the reasoning
 - Tests use `unittest` and the harness in `tests/harness.py`; timings stay generous
 - Code that runs on a device is tried on one before release
 

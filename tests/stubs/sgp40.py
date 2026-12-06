@@ -1,12 +1,4 @@
-"""Fake `sgp40` - agners' driver's names and private CRC helpers.
-
-Corely's subclass calls the driver's name-mangled __crc and __check_crc, so
-they are reproduced here with the real CRC-8 (polynomial 0x31, init 0xFF).
-"""
-
-
 def crc8(msb, lsb):
-	"""Sensirion's CRC-8, as used for every 16-bit word on the bus."""
 	crc = 0xFF
 	for byte in (msb, lsb):
 		crc ^= byte
@@ -17,7 +9,6 @@ def crc8(msb, lsb):
 
 
 class SGP40:
-
 	class NotFoundException(Exception):
 		pass
 

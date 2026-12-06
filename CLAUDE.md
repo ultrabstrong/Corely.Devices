@@ -85,7 +85,7 @@ CPython runs the tests, so these pass on a PC and fail on a device. `scripts/bui
 
 ## Style
 
-- Tabs for indentation. No comments or docstrings in new code: names and tests carry the meaning, and `Docs/` carries the reasoning. Existing docstrings stay until the code they describe changes.
+- Tabs for indentation.
 - Log through `logging` once per incident, never per reading or retry: on a device every line is a flash write.
 
 ## Documentation
@@ -95,6 +95,6 @@ CPython runs the tests, so these pass on a PC and fail on a device. `scripts/bui
 - **No version numbers of this library.** Migration guides are the sole exception and live at the repository root.
 - **No references to `Plans/`.**
 - **Match the house style.** Terse and code-forward: a short orienting paragraph, then examples. Read the neighbouring files in `Docs/` before adding one.
-- **No dashes as punctuation, in anything written.** No em dash, no en dash, and no hyphen standing in for one. Use a colon, a comma, parentheses or a new sentence. Hyphens inside words are fine. Existing code comments predate this rule; new writing follows it.
+- **No dashes as punctuation, in anything written.** No em dash, no en dash, and no hyphen standing in for one. Use a colon, a comma, parentheses or a new sentence. Hyphens inside words are fine.
 
 The full guide is `DOCUMENTATION-STYLE.md` in the Corely.IAM repository.

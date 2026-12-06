@@ -1,11 +1,8 @@
-"""SleepCycle: wakes for the right reason, sleeps through false wakes, and
-switches its Actions in order."""
-
 import asyncio
 import time
 import unittest
 
-import harness  # noqa: F401
+import harness
 
 from corely.action import Action
 from corely.sleep import TIMER, PinTrigger, SleepCycle
@@ -13,8 +10,6 @@ from corely.system import Watchdog
 
 
 class FakeTrigger:
-	"""A wake source the test fires by hand."""
-
 	def __init__(self, active=False):
 		self.fired = False
 		self.active = active
@@ -32,12 +27,9 @@ class FakeTrigger:
 
 
 class FakeSleep:
-	"""Stands in for lightsleep: sleeps for real, briefly, and can be told to
-	fire a trigger or wake falsely on a given call."""
-
 	def __init__(self):
 		self.calls = []
-		self.plan = {}		# call number -> trigger to fire, or 'false'
+		self.plan = {}
 
 	def __call__(self, ms=None):
 		call = len(self.calls)
@@ -108,7 +100,6 @@ class WakeReasonTests(SleepCycleTestCase):
 		self.assertLess(time.monotonic() - start, 2)
 
 	async def test_a_false_wake_is_slept_through(self):
-		"""lightsleep returns early when the radio stirs; that is not a wake."""
 		cycle = self.make(asleep_ms=60)
 		cycle.wake_on("button", FakeTrigger())
 		self.sleep.plan[0] = 'false'
@@ -117,13 +108,9 @@ class WakeReasonTests(SleepCycleTestCase):
 
 		self.assertEqual(self.wakes, [TIMER])
 		self.assertGreaterEqual(len(self.sleep.calls), 2)
-		# At least the planted one. Windows' monotonic clock moves in ~15ms
-		# steps, so a full sleep can also look early there; the device's
-		# ticks_ms has no such slack.
 		self.assertGreaterEqual(cycle.false_wakes, 1)
 
 	async def test_an_already_asserted_trigger_wakes_at_once(self):
-		"""An edge cannot wake a board that slept after it - check the level."""
 		cycle = self.make(asleep_ms=10_000)
 		cycle.wake_on("dark", FakeTrigger(active=True))
 
@@ -169,8 +156,6 @@ class WakeReasonTests(SleepCycleTestCase):
 
 
 class SleepTriggerTests(SleepCycleTestCase):
-	"""Going to sleep is ordinary code: sleep_now() and keep_awake()."""
-
 	async def test_sleep_now_skips_the_rest_of_the_awake_time(self):
 		cycle = self.make(awake_ms=10_000)
 		cycle.on()
@@ -196,8 +181,6 @@ class SleepTriggerTests(SleepCycleTestCase):
 
 
 class ToggleTests(SleepCycleTestCase):
-	"""toggle_on: the same trigger sleeps an awake board and wakes a sleeping one."""
-
 	def setUp(self):
 		super().setUp()
 		self.sleeps = []
@@ -240,23 +223,21 @@ class ToggleTests(SleepCycleTestCase):
 		self.assertEqual(self.sleeps[0], TIMER)
 
 	async def test_a_held_toggle_is_let_go_before_it_can_fire_again(self):
-		"""The press that woke it must not send it straight back to sleep."""
 		cycle = self.make(awake_ms=10_000)
-		button = FakeTrigger(active=True)	# Still held
+		button = FakeTrigger(active=True)
 		cycle.toggle_on("button", button)
 		cycle.on()
 		await asyncio.sleep(0.3)
 		self.assertEqual(self.sleeps, [])
 		self.assertFalse(button.armed)
 
-		button.active = False				# Let go
+		button.active = False
 		await asyncio.sleep(0.3)
 		self.assertTrue(button.armed)
 		self.assertEqual(self.sleeps, [])
 		cycle.off()
 
 	async def test_a_trigger_can_turn_down_its_own_firing(self):
-		"""confirm() returning False is not an event - it stays awake."""
 		cycle = self.make(awake_ms=10_000)
 		light = FakeTrigger()
 		light.confirm = lambda: False
@@ -365,7 +346,7 @@ class PinTriggerTests(unittest.TestCase):
 
 	def test_active_reads_the_triggered_level(self):
 		trigger = PinTrigger(4)
-		self.assertFalse(trigger.active)		# Pulled up, at rest
+		self.assertFalse(trigger.active)
 
 		trigger.pin.press()
 		self.assertTrue(trigger.active)

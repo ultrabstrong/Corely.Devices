@@ -1,19 +1,15 @@
-"""ThresholdAlarm: one event per crossing, with recovery, across reboots."""
-
 import asyncio
 import unittest
 
-import harness  # noqa: F401
+import harness
 
 from corely.alarms import ABOVE, BELOW, RECOVERING, WATCHING, ThresholdAlarm
 
 
 class FakeAlarmSensor:
-	"""Implements the alarm contract; tests set the reading."""
-
 	def __init__(self, value=1000):
 		self.value = value
-		self.armed = None		# (below, above) last armed
+		self.armed = None
 		self.clears = 0
 		self.disarmed = False
 		self.latched = False
@@ -55,7 +51,7 @@ class SwapTests(unittest.TestCase):
 		self.assertTrue(alarm.confirm())
 
 		self.assertEqual(events, [BELOW])
-		self.assertEqual(sensor.armed, (None, 400))		# back at 300 + 100
+		self.assertEqual(sensor.armed, (None, 400))
 		self.assertEqual(alarm.state, RECOVERING)
 
 	def test_the_recovery_is_not_an_event_and_rearms_the_crossing(self):
@@ -92,7 +88,6 @@ class SwapTests(unittest.TestCase):
 		self.assertEqual(sensor.armed, (None, 600))
 
 	def test_thresholds_as_functions_of_the_reading(self):
-		"""The finger rule: a quarter of whatever the room reads."""
 		sensor = FakeAlarmSensor(value=2897)
 		make(sensor, below=lambda now: max(120, now // 4), recover=lambda t: t * 2)
 
@@ -104,7 +99,7 @@ class SwapTests(unittest.TestCase):
 		sensor.value = 100
 		alarm.confirm()
 
-		sensor.value = 4000		# Brighter room now
+		sensor.value = 4000
 		alarm.confirm()
 
 		self.assertEqual(sensor.armed, (1000, None))
@@ -128,7 +123,7 @@ class SwapTests(unittest.TestCase):
 		sensor = FakeAlarmSensor(value=20)
 		alarm = make(sensor, below=10, above=30, recover=2)
 
-		sensor.value = 12		# Latched, but back in range by the time it reads
+		sensor.value = 12
 		alarm.confirm()
 
 		self.assertEqual(alarm.last_event, BELOW)
@@ -149,8 +144,6 @@ class SwapTests(unittest.TestCase):
 
 
 class RebootTests(unittest.TestCase):
-	"""Deep sleep reboots; the alarm carries on from a snapshot."""
-
 	def test_restoring_a_recovering_alarm_rearms_the_recovery(self):
 		sensor = FakeAlarmSensor()
 		alarm = make(sensor, below=300, recover=100)
@@ -166,7 +159,6 @@ class RebootTests(unittest.TestCase):
 		self.assertEqual(restored.events, 1)
 
 	def test_restoring_a_watching_alarm_keeps_its_limits(self):
-		"""Not recomputed from the reading - the room may be dark right now."""
 		sensor = FakeAlarmSensor(value=2897)
 		alarm = make(sensor, below=lambda now: now // 4, recover=lambda t: t * 2)
 		snapshot = alarm.snapshot()

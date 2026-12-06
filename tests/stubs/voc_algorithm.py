@@ -1,6 +1,3 @@
-"""Fake `voc_algorithm` - records what it is fed and returns a fixed index."""
-
-
 class VOCAlgorithm:
 	INDEX = 100
 
@@ -14,7 +11,6 @@ class VOCAlgorithm:
 		self.processed.append(sraw)
 		return self.INDEX
 
-	# The real port's names, private but the only way in to its state.
 	def _vocalgorithm_get_states(self, state0, state1):
 		return getattr(self, "states", (1234, 567))
 

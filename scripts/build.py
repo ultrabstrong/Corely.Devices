@@ -1,18 +1,3 @@
-"""Compile every module with mpy-cross, and zip the release assets.
-
-	python scripts/build.py              # compile into dist/, zip both bundles
-	python scripts/build.py --check      # compile only: fails on syntax MicroPython lacks
-
-The host tests run on CPython, which accepts things MicroPython does not.
-mpy-cross is MicroPython's own compiler, so compiling every module catches
-those before a board does.
-
-Assets, for copying to a board's /lib by hand:
-
-	dist/Corely.MicroPython-<version>-mpy.zip   corely/*.mpy, precompiled
-	dist/Corely.MicroPython-<version>-src.zip   corely/*.py
-"""
-
 import argparse
 import json
 import os
@@ -37,7 +22,6 @@ def sources():
 
 
 def compile_all(out_dir):
-	"""Compile each module into out_dir/corely/. Exits on the first failure."""
 	target = os.path.join(out_dir, 'corely')
 	os.makedirs(target, exist_ok=True)
 	failed = []
@@ -60,7 +44,7 @@ def zip_folder(folder, archive, arcroot):
 
 
 def main():
-	parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+	parser = argparse.ArgumentParser(description="Compile every module with mpy-cross, and zip the release assets.")
 	parser.add_argument('--check', action='store_true', help="compile only, build nothing")
 	args = parser.parse_args()
 

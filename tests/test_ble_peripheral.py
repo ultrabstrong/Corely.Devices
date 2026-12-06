@@ -1,16 +1,9 @@
-"""BLE peripheral state wiring, against a fake aioble.
-
-This does not test BLE - it tests what Corely does around it: which action is
-on in which state, that writes reach the callback, and that a stopped advertise
-does not crash. The radio itself only means anything on hardware.
-"""
-
 import asyncio
 import unittest
 
-import harness  # noqa: F401
+import harness
 
-import aioble  # the stub
+import aioble
 from corely.action import Action
 from corely.ble_peripheral import BleUartPeripheral
 
@@ -52,7 +45,6 @@ class BleUartPeripheralTests(unittest.IsolatedAsyncioTestCase):
 		self.assertEqual(len(aioble.advertise_calls[0]['services']), 1)
 
 	async def test_stopped_advertising_is_not_an_error(self):
-		"""aioble returns None from advertise() when advertising is stopped."""
 		aioble.next_connection = None
 
 		task = asyncio.create_task(self.peripheral.run())
@@ -82,7 +74,6 @@ class BleUartPeripheralTests(unittest.IsolatedAsyncioTestCase):
 		task = asyncio.create_task(self.peripheral.run())
 		await asyncio.sleep_ms(50)
 
-		# Next advertise returns None, so run() stands down after the drop.
 		aioble.next_connection = None
 		connection.drop()
 		await asyncio.sleep_ms(50)
@@ -131,9 +122,9 @@ class BleUartPeripheralTests(unittest.IsolatedAsyncioTestCase):
 		task = asyncio.create_task(self.peripheral.run())
 		await asyncio.sleep_ms(50)
 
-		self.peripheral.send("x" * 45)		# Default MTU: 20 bytes a packet
+		self.peripheral.send("x" * 45)
 		connection.mtu = 103
-		self.peripheral.send("y" * 150)		# Negotiated: 100 a packet
+		self.peripheral.send("y" * 150)
 
 		self.assertEqual([len(v) for v in self.peripheral._tx.written_values], [20, 20, 5, 100, 50])
 		task.cancel()

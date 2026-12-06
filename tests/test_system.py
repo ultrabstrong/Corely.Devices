@@ -1,5 +1,3 @@
-"""System: watchdog feeding, boot-loop detection, reset reasons, task errors."""
-
 import asyncio
 import os
 import shutil
@@ -8,7 +6,7 @@ import unittest
 from collections import namedtuple
 from unittest import mock
 
-import harness  # noqa: F401
+import harness
 
 import machine
 from corely import system
@@ -82,7 +80,6 @@ class ResetReasonTests(FileTestCase):
 		self.assertEqual(last_reset(marker), system.OTHER)
 
 	def test_a_deliberate_reset_is_told_apart_from_the_watchdog(self):
-		"""On the RP2 machine.reset() reports as a watchdog reset."""
 		marker = self.path("reset.txt")
 
 		reset("crash", marker)
@@ -90,7 +87,6 @@ class ResetReasonTests(FileTestCase):
 
 		self.assertEqual(machine.resets, [True])
 		self.assertEqual(last_reset(marker), "crash")
-		# The marker is used up: the next reset is the hardware's again.
 		self.assertEqual(last_reset(marker), system.WATCHDOG)
 
 
@@ -106,7 +102,7 @@ class DeepSleepTests(FileTestCase):
 		system.deep_sleep(15000, marker)
 
 		self.assertEqual(machine.deep_sleeps, [15000])
-		machine.next_reset_cause = machine.WDT_RESET	# How the RP2 reports it
+		machine.next_reset_cause = machine.WDT_RESET
 		self.assertEqual(last_reset(marker), system.DEEP_SLEEP)
 
 	def test_arms_wake_triggers_for_deep_sleep(self):
@@ -165,7 +161,6 @@ class WakeReasonTests(unittest.TestCase):
 		self.assertEqual(reason, 'button')
 
 	def test_nothing_still_true_means_the_timer(self):
-		"""A released button leaves no trace - the doorbell problem."""
 		reason = system.wake_reason(
 			alarms={'light': self.Alarm(False)}, pins={'button': self.Pin(False)})
 		self.assertEqual(reason, 'timer')
@@ -190,7 +185,7 @@ class TaskErrorTests(unittest.TestCase):
 
 			task = asyncio.get_event_loop().create_task(broken())
 			await asyncio.sleep(0.05)
-			del task	# CPython reports an unretrieved exception on collection
+			del task
 			import gc
 			gc.collect()
 			await asyncio.sleep(0.05)
@@ -236,7 +231,7 @@ class SystemMonitorTests(unittest.IsolatedAsyncioTestCase):
 		task = asyncio.create_task(monitor.run())
 		await asyncio.sleep(0.05)
 
-		time.sleep(0.2)		# Block the loop, the way a careless driver would
+		time.sleep(0.2)
 		await asyncio.sleep(0.05)
 		task.cancel()
 

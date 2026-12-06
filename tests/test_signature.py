@@ -3,7 +3,7 @@ import os
 import re
 import unittest
 
-import harness  # noqa: F401
+import harness
 
 from corely import signature
 from corely.signature import Ed25519SignatureProvider, SignatureError

@@ -1,8 +1,5 @@
 name: Release
 
-# Publishes a GitHub release for a version tag. The repository itself is the package feed: mip
-# installs straight from it at the tag (`mip install github:ultrabstrong/Corely.MicroPython@<tag>`),
-# so the release adds the precompiled .mpy bundle and the source for copying by hand.
 on:
   push:
     tags:
@@ -13,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
 
     permissions:
-      contents: write # create the release
+      contents: write
 
     steps:
       - uses: actions/checkout@v7

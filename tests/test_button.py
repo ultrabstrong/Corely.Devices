@@ -1,19 +1,11 @@
-"""Button: one event per press, whatever the press is wired to.
-
-Timings here are deliberately generous: these tests run on a PC event loop
-whose timer granularity is far coarser than the device's, so short polls would
-make them flaky rather than meaningful.
-"""
-
 import asyncio
 import unittest
 
-import harness  # noqa: F401
+import harness
 
 from corely.action import Action, ActionCycler
 from corely.button import Button
 from machine import Pin
-
 
 POLL_MS = 5
 DEBOUNCE_MS = 5
@@ -32,14 +24,12 @@ class FlagAction(Action):
 
 
 async def start(button):
-	"""Start the poll task and let it take its first reading."""
 	task = asyncio.create_task(button.run())
 	await asyncio.sleep_ms(SETTLE_MS)
 	return task
 
 
 async def tap(pin):
-	"""Press and release the fake button, leaving time for the poll to see both."""
 	pin.press()
 	await asyncio.sleep_ms(SETTLE_MS)
 	pin.release()
@@ -75,7 +65,6 @@ class ButtonTests(unittest.IsolatedAsyncioTestCase):
 		self.assertEqual(len(presses), 1)
 
 	async def test_starts_idle_when_button_already_held(self):
-		"""A button held at startup must not fire until it is released first."""
 		button, presses = self.make()
 		button.button.press()
 
@@ -97,12 +86,6 @@ DOUBLE_PRESS_MS = 250
 
 
 class GestureTests(unittest.IsolatedAsyncioTestCase):
-	"""Release, long press, double press and repeat.
-
-	Every gesture appends its name to one log, so ordering and exclusivity
-	are both visible in a single assertion.
-	"""
-
 	def make(self, **gestures):
 		log = []
 
@@ -160,7 +143,7 @@ class GestureTests(unittest.IsolatedAsyncioTestCase):
 
 		button.button.press()
 		await asyncio.sleep_ms(LONG_PRESS_MS + SETTLE_MS * 2)
-		self.assertEqual(log, ['long_press'])	# Still held
+		self.assertEqual(log, ['long_press'])
 
 		button.button.release()
 		await asyncio.sleep_ms(SETTLE_MS)
@@ -186,7 +169,7 @@ class GestureTests(unittest.IsolatedAsyncioTestCase):
 
 		button.button.press()
 		await asyncio.sleep_ms(SETTLE_MS)
-		self.assertEqual(log, [])	# Cannot tell yet
+		self.assertEqual(log, [])
 
 		button.button.release()
 		await asyncio.sleep_ms(SETTLE_MS)
@@ -214,7 +197,7 @@ class GestureTests(unittest.IsolatedAsyncioTestCase):
 		task = await start(button)
 
 		await tap(button.button)
-		self.assertEqual(log, [])	# Window still open
+		self.assertEqual(log, [])
 
 		await asyncio.sleep_ms(DOUBLE_PRESS_MS + SETTLE_MS)
 		task.cancel()
@@ -257,8 +240,6 @@ class GestureTests(unittest.IsolatedAsyncioTestCase):
 		await asyncio.sleep_ms(300)
 		task.cancel()
 
-		# One on the way down plus about four repeats; the PC's timer is too
-		# coarse to pin the exact number.
 		self.assertGreaterEqual(count, 3)
 		self.assertEqual(len(log), count)
 
@@ -272,8 +253,6 @@ class GestureTests(unittest.IsolatedAsyncioTestCase):
 
 
 class LongPressesTests(unittest.IsolatedAsyncioTestCase):
-	"""Several hold lengths on one button, each firing as it is reached."""
-
 	FIRST_MS = 200
 	SECOND_MS = 500
 
@@ -284,7 +263,6 @@ class LongPressesTests(unittest.IsolatedAsyncioTestCase):
 			on_press=lambda: log.append('press'),
 			on_release=lambda: log.append('release'),
 			long_presses={
-				# Deliberately out of order: they must still fire shortest first.
 				self.SECOND_MS: lambda: log.append('extra_long'),
 				self.FIRST_MS: lambda: log.append('long'),
 			},
@@ -358,8 +336,6 @@ class LongPressesTests(unittest.IsolatedAsyncioTestCase):
 
 
 class PolarityTests(unittest.IsolatedAsyncioTestCase):
-	"""active_low=False: a button wired to 3V3 reads high when pressed."""
-
 	def make(self, **extra):
 		presses = []
 		button = Button(
@@ -423,7 +399,6 @@ class PolarityTests(unittest.IsolatedAsyncioTestCase):
 
 class ButtonDrivingACyclerTests(unittest.IsolatedAsyncioTestCase):
 	async def test_press_advances_the_cycler(self):
-		"""The case that used to need its own class."""
 		first, second = FlagAction(), FlagAction()
 		cycler = ActionCycler([first, second])
 		cycler.on()

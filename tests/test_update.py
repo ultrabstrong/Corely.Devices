@@ -1,5 +1,3 @@
-"""Over-the-air download and staging, against a fake web server."""
-
 import asyncio
 import hashlib
 import json
@@ -8,7 +6,7 @@ import shutil
 import tempfile
 import unittest
 
-import harness  # noqa: F401
+import harness
 
 from corely import update
 from corely.update import Updater, UpdateError
@@ -19,8 +17,6 @@ def entry(path, data):
 
 
 class FakeServer:
-	"""Serves a release from a dict, in small chunks like a real socket."""
-
 	def __init__(self, files, version='v2'):
 		self.files = dict(files)
 		self.manifest = {'version': version, 'files': [entry(p, d) for p, d in files.items()]}

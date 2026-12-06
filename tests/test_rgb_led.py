@@ -1,13 +1,7 @@
-"""RgbLed: colours, modes, polarity, and the rainbow sweep.
-
-Timings are deliberately generous - a PC event loop has much coarser timer
-granularity than the device.
-"""
-
 import asyncio
 import unittest
 
-import harness  # noqa: F401
+import harness
 from corely.led import ramp_wave
 
 from corely.rgb_led import (
@@ -20,17 +14,14 @@ from corely.rgb_led import (
 	resolve_colour,
 )
 
-
 BLINK_MS = 10
 SETTLE_MS = 80
 FULL = 65535
 
-
-RAW = (1.0, 1.0, 1.0)  # no per-channel correction, so duties are predictable
+RAW = (1.0, 1.0, 1.0)
 
 
 def levels(rgb):
-	"""The current duty of each channel, as 0-65535."""
 	return tuple(channel.duty_u16() for channel in rgb._channels)
 
 
@@ -125,15 +116,12 @@ class SolidColourTests(unittest.TestCase):
 			self.assertTrue(0 < level < FULL)
 
 	def test_channel_scale_corrects_for_die_efficiency(self):
-		"""Equal duty on every channel does not look equal, hence the gains."""
 		raw = RgbLed(7, 8, 9, channel_scale=RAW, colour='yellow')
 		corrected = RgbLed(10, 11, 12, colour='yellow')
 
 		raw.on()
 		corrected.on()
 
-		# Yellow is red + green. Raw drives both to full, which reads as green
-		# because the green die is brighter; corrected holds green back.
 		self.assertEqual(levels(raw)[:2], (FULL, FULL))
 		self.assertEqual(levels(corrected)[0], FULL)
 		self.assertLess(levels(corrected)[1], FULL)
@@ -143,11 +131,11 @@ class PolarityTests(unittest.TestCase):
 	def test_common_anode_inverts_every_channel(self):
 		rgb = RgbLed(7, 8, 9, channel_scale=RAW, colour=RED, active_high=False)
 
-		self.assertEqual(levels(rgb), (FULL, FULL, FULL))  # dark
+		self.assertEqual(levels(rgb), (FULL, FULL, FULL))
 
 		rgb.on()
 
-		self.assertEqual(levels(rgb), (0, FULL, FULL))  # red lit
+		self.assertEqual(levels(rgb), (0, FULL, FULL))
 
 
 class ModeTests(unittest.IsolatedAsyncioTestCase):
@@ -211,7 +199,6 @@ class ModeTests(unittest.IsolatedAsyncioTestCase):
 
 class SharedRgbTests(unittest.IsolatedAsyncioTestCase):
 	async def test_states_share_one_led(self):
-		"""A state machine's case: green when connected, red when not."""
 		rgb = RgbLed(7, 8, 9, channel_scale=RAW)
 		connected = rgb.steady(GREEN)
 		disconnected = rgb.steady(RED)
@@ -256,7 +243,6 @@ PULSE_MS = 200
 
 class PulseTests(unittest.IsolatedAsyncioTestCase):
 	def setUp(self):
-		# Steps coarse enough for the PC timer to see each one.
 		self._steps = RgbLed.PULSE_STEPS
 		RgbLed.PULSE_STEPS = 16
 
@@ -316,7 +302,6 @@ class PulseTests(unittest.IsolatedAsyncioTestCase):
 		self.assertGreater(max(a - b for a, b in zip(blue, blue[1:])), FULL // 2)
 
 	async def test_pulse_keeps_the_hue(self):
-		"""Both channels of an orange fade together, so it stays orange."""
 		rgb = await self.pulse((255, 128, 0))
 
 		red, green, blue = (channel.duties for channel in rgb._channels)

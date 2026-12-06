@@ -1,15 +1,11 @@
-"""ActionCycler: one action active at a time, in order. And ActionGroup."""
-
 import unittest
 
-import harness  # noqa: F401
+import harness
 
 from corely.action import Action, ActionCycler, ActionGroup
 
 
 class RecordingAction(Action):
-	"""Records on/off calls into a shared log so ordering can be asserted."""
-
 	def __init__(self, name, log):
 		self.name = name
 		self.log = log
@@ -51,7 +47,6 @@ class ActionCyclerTests(unittest.TestCase):
 
 		self.cycler.move_next()
 
-		# Order matters when two actions share a pin.
 		self.assertEqual(self.log, ['a.off', 'b.on'])
 		self.assertFalse(self.a.is_on)
 		self.assertTrue(self.b.is_on)
@@ -90,7 +85,6 @@ class ActionCyclerTests(unittest.TestCase):
 		self.assertEqual(self.log, [])
 
 	def test_move_next_turns_on_an_off_cycle(self):
-		"""A forgotten on() must not desync the cycler from the hardware."""
 		self.cycler.move_next()
 
 		self.assertEqual(self.log, ['a.on'])
@@ -126,8 +120,6 @@ class ActionCyclerTests(unittest.TestCase):
 
 
 class ActionCyclerAsActionTests(unittest.TestCase):
-	"""A cycler is an Action, so it goes anywhere an Action does."""
-
 	def setUp(self):
 		self.log = []
 		self.a = RecordingAction('a', self.log)
@@ -138,7 +130,6 @@ class ActionCyclerAsActionTests(unittest.TestCase):
 		self.assertIsInstance(self.cycler, Action)
 
 	def test_nests_inside_another_cycler(self):
-		"""Leaving the outer step switches off whatever the inner one is on."""
 		c = RecordingAction('c', self.log)
 		outer = ActionCycler([self.cycler, c])
 
@@ -151,7 +142,6 @@ class ActionCyclerAsActionTests(unittest.TestCase):
 		self.assertFalse(self.b.is_on)
 		self.assertTrue(c.is_on)
 
-		# Coming back resumes the inner cycler where it left off.
 		outer.move_next()
 		self.assertTrue(self.b.is_on)
 		self.assertFalse(c.is_on)
@@ -194,7 +184,6 @@ class ActionGroupTests(unittest.TestCase):
 		self.assertFalse(self.b.is_on)
 
 	def test_works_inside_a_cycler(self):
-		"""A group is an Action, so a cycler cannot tell the difference."""
 		other = RecordingAction('c', self.log)
 		cycler = ActionCycler([self.group, other])
 

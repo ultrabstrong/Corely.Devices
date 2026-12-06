@@ -1,6 +1,3 @@
-"""Fake `bluetooth` module - just enough for UUID constants to exist."""
-
-
 class UUID:
 	def __init__(self, value):
 		self.value = value
