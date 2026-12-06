@@ -80,17 +80,36 @@ def check_manifest(manifest):
 	try:
 		version = manifest["version"]
 		files = manifest["files"]
+		if not isinstance(files, list):
+			raise ValueError("files is not a list")
 		for entry in files:
 			path = entry["path"]
-			int(entry["size"])
-			if len(entry["sha256"]) != 64:
+			if not _plain(path):
+				raise ValueError("unsafe path {!r}".format(path))
+			if type(entry["size"]) is not int or entry["size"] < 0:
+				raise ValueError("bad size for " + path)
+			if not _sha256_hex(entry["sha256"]):
 				raise ValueError("bad hash for " + path)
-			if path.startswith("/") or ".." in path.split("/") or not path:
+			if path.startswith("/") or ".." in path.split("/"):
 				raise ValueError("unsafe path " + path)
 	except (KeyError, TypeError, ValueError) as e:
 		raise UpdateError("bad manifest: {}".format(e))
-	if not isinstance(version, str) or not version:
-		raise UpdateError("bad manifest: no version")
+	if not _plain(version):
+		raise UpdateError("bad manifest: no version, or one with spaces or control characters")
+
+
+def _plain(text):
+	if not isinstance(text, str) or not text:
+		return False
+	for c in text:
+		code = ord(c)
+		if c.isspace() or code < 32 or 127 <= code < 160:
+			return False
+	return True
+
+
+def _sha256_hex(text):
+	return isinstance(text, str) and len(text) == 64 and all(c in "0123456789abcdef" for c in text)
 
 
 async def http_fetch(url, sink, chunk_size=1024, timeout_ms=10000):
@@ -148,6 +167,7 @@ def _key_bytes(key):
 def sign_manifest(manifest, private_key, provider=None):
 	import binascii
 	from corely.signature import Ed25519SignatureProvider
+	check_manifest(manifest)
 	provider = provider or Ed25519SignatureProvider()
 	signature = provider.sign(manifest_digest(manifest), _key_bytes(private_key))
 	return binascii.hexlify(signature).decode()
@@ -158,6 +178,10 @@ def is_signed(manifest, public_key, provider=None):
 	from corely.signature import Ed25519SignatureProvider
 	signature = manifest.get("signature") if isinstance(manifest, dict) else None
 	if not public_key or not isinstance(signature, str) or len(signature) != 128:
+		return False
+	try:
+		check_manifest(manifest)
+	except UpdateError:
 		return False
 	try:
 		provider = provider or Ed25519SignatureProvider()
@@ -227,6 +251,8 @@ class Updater:
 		if manifest["version"] == self.current_version:
 			return None
 		if self.public_key is not None:
+			if not is_newer(manifest["version"], self.current_version):
+				raise UpdateError("{} is not newer than {}".format(manifest["version"], self.current_version))
 			signed = is_signed(manifest, self.public_key)
 			import gc
 			gc.collect()

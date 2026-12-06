@@ -10,6 +10,12 @@ A product built on Corely needed releases a device can trust whoever serves them
 2. `corely.update`: `Updater(public_key=...)` refuses an unsigned or wrongly signed manifest in `check()`, before any download. `manifest_text`, `manifest_digest`, `sign_manifest` (host side release tools), `is_signed`, `version_number` and `is_newer`.
 3. `corely.tls`: `TrustedRoots` (one DER per root, one `load_verify_locations(cadata=...)` call each, since a PEM bundle and concatenated DER both fail on the device) and `VerifiedHttps` (request and chunked fetch). `TlsError` and `HttpStatusError` are `OSError`s so `Updater` reports them as `UpdateError`.
 
+## From the security review
+
+- A signed `Updater` refuses any release not strictly newer than the running version, so an old signed release cannot roll a device back.
+- The manifest check holds every field to a plain form (no spaces or control characters in the version or paths, lowercase 64 character hashes, non-negative integer sizes), so the signed text has one reading.
+- `VerifiedHttps` never follows a redirect: micropython-lib's `aiohttp` follows 301 to 303 itself, resending method, body and headers, even to plain HTTP. The second connection is stopped before it is made and any 3xx is an error.
+
 ## Measured on a Pico 2 W
 
 Ed25519 key expansion 0.8 s, sign 1.1 s, verify 1.1 s; a TLS request about 2.3 s. Signing then TLS without `gc.collect()` between failed with `ENOMEM`. The certificate check refuses a wrong host name and an untrusted signer.

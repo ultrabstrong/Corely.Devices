@@ -34,6 +34,7 @@ await https.fetch("https://api.example.com/big.bin", sink)    # sink(chunk) for 
 
 - `TrustedRoots(folder, extra=None)` loads every `.der` file in the folder, then the extra file if there is one; a missing extra is skipped.
 - Plain `http://` is refused with `TlsError`; `fetch` raises `HttpStatusError` (with `.status`) for anything but 200. Both are `OSError`s, so `Updater` reports them as `UpdateError`.
+- **Redirects are never followed.** micropython-lib's `aiohttp` follows a 301, 302 or 303 by itself, sending the same method, body and headers to the new address, even a plain `http://` one. `VerifiedHttps` stops that second connection before it is made, and treats any 3xx answer as `HttpStatusError`, for requests and fetches alike.
 - `https.fetch` fits `Updater`'s `fetch` argument.
 
 ## Measured on a Pico 2 W

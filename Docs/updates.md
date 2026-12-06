@@ -49,6 +49,10 @@ from corely.update import sign_manifest
 manifest["signature"] = sign_manifest(manifest, private_key)
 ```
 
+The signed text is unambiguous because the manifest check holds every release, signed or not, to a plain form: a version and paths with no spaces or control characters, each hash exactly 64 lowercase hex characters, and each size a non-negative integer. No field can carry a line break or a separator, so one text means one manifest.
+
+With a key, `check()` also refuses any release that is not strictly newer than the running version by `is_newer` (an unnumbered running version counts as `0.0.0`), so an old signed release cannot be served to roll a device back. There is no way to turn this off.
+
 `is_signed(manifest, public_key)` checks one without an `Updater`. Signing makes the release trusted whoever serves it; the private key stays on the machine that publishes releases, and a new key reaches devices in a release signed by the old one.
 
 ## Version Numbers

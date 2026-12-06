@@ -16,6 +16,30 @@ class HttpStatusError(OSError):
 		self.status = status
 
 
+_single_request_session = None
+
+
+def _session():
+	global _single_request_session
+	if _single_request_session is None:
+		import aiohttp
+
+		class SingleRequestSession(aiohttp.ClientSession):
+			async def request_raw(self, method, url, *args, **kwargs):
+				if getattr(self, "_sent_to", None) is not None:
+					raise HttpStatusError(self._sent_to, "a redirect to " + str(url))
+				self._sent_to = url
+				return await super().request_raw(method, url, *args, **kwargs)
+
+		_single_request_session = SingleRequestSession
+	return _single_request_session()
+
+
+def _refuse_redirect(url, status):
+	if 300 <= status < 400:
+		raise HttpStatusError(url, status)
+
+
 class TrustedRoots:
 	def __init__(self, folder, extra=None):
 		self.folder = folder
@@ -70,22 +94,22 @@ class VerifiedHttps:
 		return self.roots.context()
 
 	async def __call__(self, method, url, data, headers):
-		import aiohttp
 		context = self._check(url)
 
 		async def go():
-			async with aiohttp.ClientSession() as session:
+			async with _session() as session:
 				async with session.request(method, url, data=data.decode() if data else None,
 										   headers=headers, ssl=context) as response:
+					_refuse_redirect(url, response.status)
 					return response.status, response.headers, await response.read()
 
 		return await asyncio.wait_for_ms(go(), self.timeout_ms)
 
 	async def fetch(self, url, sink, chunk_size=CHUNK_BYTES, timeout_ms=CHUNK_TIMEOUT_MS):
-		import aiohttp
 		context = self._check(url)
-		async with aiohttp.ClientSession() as session:
+		async with _session() as session:
 			async with session.get(url, ssl=context) as response:
+				_refuse_redirect(url, response.status)
 				if response.status != 200:
 					raise HttpStatusError(url, response.status)
 				chunked = hasattr(response, "chunk_size")
