@@ -82,6 +82,18 @@ sequenceDiagram
 
 `Updater` stops at staging. Swapping the files in at boot, and rolling back a version that will not stay up, belong to the app, in code its releases never replace: an update must not be able to break its own way back. Install by renaming rather than copying, so a power cut mid install can resume.
 
+## Whole Image Updates
+
+A board that runs a frozen firmware image updates the whole image at once, into a spare slot, rather than file by file. The release is a manifest with exactly one file, the raw image, signed and versioned as above.
+
+```python
+manifest = await updater.check()
+if manifest:
+	await updater.download_image(manifest, slot)
+```
+
+`slot` is whatever the chip offers for the spare image: an object with a `size` and two methods, `write(offset, block)` and `read(offset, buffer)`. `download_image` streams the image into it in blocks of 4 KB (erase sized, the last one padded with `0xFF`), hashing as it goes, then reads the slot back and hashes it again. It raises `UpdateError` for a release that is not one file, an image bigger than the slot, a body that does not match the manifest, or a slot that does not read back as written. Booting the new image on trial, and keeping or rolling it back, belong to the chip's own boot code and the app, as with files.
+
 ## Notes
 - **Plain HTTP checks integrity, not origin.** Anyone who can answer for the address can serve a matching manifest. A hosted release needs a signature, HTTPS with the certificate checked ([Signatures and Verified HTTPS](security.md)), or both.
 - `UpdateError` covers an unreachable server, a bad manifest, a mismatched file and a full disk.

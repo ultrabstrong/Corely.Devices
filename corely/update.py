@@ -158,6 +158,18 @@ def is_newer(version, than):
 	return version_number(version) > version_number(than)
 
 
+def image_digest(slot, size, block_size=4096):
+	digest = hashlib.sha256()
+	block = bytearray(block_size)
+	offset = 0
+	while offset < size:
+		slot.read(offset, block)
+		take = min(block_size, size - offset)
+		digest.update(block if take == block_size else block[:take])
+		offset += take
+	return _hex(digest.digest())
+
+
 class Updater:
 	def __init__(self, url, current_version, staging="/update", fetch=None,
 				 free_bytes=None, margin_bytes=32768, public_key=None):
@@ -230,6 +242,54 @@ class Updater:
 				raise UpdateError("cannot fetch {}: {}".format(entry["path"], e))
 		if size[0] != int(entry["size"]) or _hex(digest.digest()) != entry["sha256"]:
 			raise UpdateError("{} does not match the manifest".format(entry["path"]))
+
+	async def download_image(self, manifest, slot, block_size=4096):
+		check_manifest(manifest)
+		files = manifest["files"]
+		if len(files) != 1:
+			raise UpdateError("an image release has exactly one file")
+		entry = files[0]
+		size = int(entry["size"])
+		if size > slot.size:
+			raise UpdateError("{} is {}KB; the slot holds {}KB".format(entry["path"], size // 1024, slot.size // 1024))
+		block = bytearray(block_size)
+		view = memoryview(block)
+		digest = hashlib.sha256()
+		state = [0, 0]
+
+		def flush():
+			for i in range(state[0], block_size):
+				block[i] = 0xFF
+			slot.write(state[1], block)
+			state[1] += block_size
+			state[0] = 0
+
+		def sink(data):
+			digest.update(data)
+			data = memoryview(data)
+			while len(data):
+				take = min(len(data), block_size - state[0])
+				view[state[0]:state[0] + take] = data[:take]
+				state[0] += take
+				data = data[take:]
+				if state[0] == block_size:
+					flush()
+				if state[1] + state[0] > size:
+					raise UpdateError("{} is longer than the manifest says".format(entry["path"]))
+
+		try:
+			await self.fetch(self.url + "/" + entry["path"], sink)
+		except UpdateError:
+			raise
+		except (OSError, ValueError, asyncio.TimeoutError) as e:
+			raise UpdateError("cannot fetch {}: {}".format(entry["path"], e))
+		written = state[1] + state[0]
+		if state[0]:
+			flush()
+		if written != size or _hex(digest.digest()) != entry["sha256"]:
+			raise UpdateError("{} does not match the manifest".format(entry["path"]))
+		if image_digest(slot, size, block_size) != entry["sha256"]:
+			raise UpdateError("{} did not read back from the slot as written".format(entry["path"]))
 
 	def stage(self, manifest):
 		with open(join(self.staging, MANIFEST), "w") as f:

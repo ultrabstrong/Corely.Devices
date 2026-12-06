@@ -122,6 +122,76 @@ class UpdaterTests(unittest.IsolatedAsyncioTestCase):
 			await updater.check()
 
 
+class FakeSlot:
+	def __init__(self, size, corrupt=False):
+		self.size = size
+		self.flash = bytearray(b"\xff" * size)
+		self.writes = []
+		self.corrupt = corrupt
+
+	def write(self, offset, block):
+		if offset % len(block) or offset + len(block) > self.size:
+			raise ValueError("unaligned or outside the slot")
+		self.writes.append((offset, len(block)))
+		self.flash[offset:offset + len(block)] = block
+		if self.corrupt:
+			self.flash[0] ^= 1
+
+	def read(self, offset, buffer):
+		buffer[:] = self.flash[offset:offset + len(buffer)]
+
+
+class ImageUpdateTests(unittest.IsolatedAsyncioTestCase):
+	def image(self, length=10000):
+		return bytes((i * 7) % 251 for i in range(length))
+
+	def updater(self, server):
+		return Updater('http://pc:8000', 'v1', fetch=server.fetch)
+
+	async def test_download_image_streams_the_image_into_the_slot_in_aligned_blocks(self):
+		image = self.image()
+		server = FakeServer({'firmware.bin': image})
+		slot = FakeSlot(16384)
+		await self.updater(server).download_image(server.manifest, slot)
+		self.assertEqual(bytes(slot.flash[:len(image)]), image)
+		self.assertEqual(slot.writes, [(0, 4096), (4096, 4096), (8192, 4096)])
+		self.assertEqual(bytes(slot.flash[len(image):12288]), b'\xff' * (12288 - len(image)))
+
+	async def test_download_image_refuses_an_image_bigger_than_the_slot_before_fetching(self):
+		server = FakeServer({'firmware.bin': self.image(20000)})
+		slot = FakeSlot(16384)
+		with self.assertRaises(UpdateError):
+			await self.updater(server).download_image(server.manifest, slot)
+		self.assertEqual(slot.writes, [])
+
+	async def test_download_image_refuses_a_release_of_more_than_one_file(self):
+		server = FakeServer({'a.bin': b'1', 'b.bin': b'2'})
+		with self.assertRaises(UpdateError):
+			await self.updater(server).download_image(server.manifest, FakeSlot(4096))
+
+	async def test_download_image_refuses_an_image_that_does_not_match_the_manifest(self):
+		server = FakeServer({'firmware.bin': self.image()})
+		server.files['firmware.bin'] = self.image(9000)
+		with self.assertRaises(UpdateError):
+			await self.updater(server).download_image(server.manifest, FakeSlot(16384))
+
+	async def test_download_image_refuses_an_image_longer_than_the_manifest_says(self):
+		server = FakeServer({'firmware.bin': self.image()})
+		server.files['firmware.bin'] = self.image(12000)
+		with self.assertRaises(UpdateError):
+			await self.updater(server).download_image(server.manifest, FakeSlot(16384))
+
+	async def test_download_image_refuses_a_slot_that_does_not_read_back_as_written(self):
+		server = FakeServer({'firmware.bin': self.image()})
+		with self.assertRaises(UpdateError):
+			await self.updater(server).download_image(server.manifest, FakeSlot(16384, corrupt=True))
+
+	def test_image_digest_hashes_only_the_image_length(self):
+		slot = FakeSlot(8192)
+		slot.flash[:5] = b'hello'
+		self.assertEqual(update.image_digest(slot, 5), hashlib.sha256(b'hello').hexdigest())
+
+
 class HelperTests(unittest.TestCase):
 	def test_join(self):
 		self.assertEqual(update.join('/', 'main.py'), '/main.py')
