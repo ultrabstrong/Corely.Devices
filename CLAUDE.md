@@ -85,7 +85,7 @@ CPython runs the tests, so these pass on a PC and fail on a device. `scripts/bui
 
 ## Style
 
-- Tabs for indentation, docstrings on classes and public methods with an `Args:` block.
+- Tabs for indentation. No comments or docstrings in new code: names and tests carry the meaning, and `Docs/` carries the reasoning. Existing docstrings stay until the code they describe changes.
 - Log through `logging` once per incident, never per reading or retry: on a device every line is a flash write.
 
 ## Documentation
