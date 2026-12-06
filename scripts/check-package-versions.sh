@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Reports a change to the package since its last release tag without a version bump.
-
 PACKAGE_ID="Corely.MicroPython"
 
-read_version() { # <git-ref-or-empty>
+read_version() {
   if [ -z "$1" ]; then
     python -c 'import json; print(json.load(open("package.json"))["version"])'
   else
@@ -19,8 +17,6 @@ if [ -z "$tag" ]; then
   exit 0
 fi
 
-# Docs, tests and scripts are not installed, so changes there cannot reach a board and must not
-# demand a release.
 if git diff --quiet "$tag" HEAD -- corely package.json sensors.json; then
   echo "  $PACKAGE_ID: unchanged since $tag"
   exit 0
