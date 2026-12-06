@@ -49,12 +49,20 @@
       "github:ultrabstrong/Corely.MicroPython/corely/sensors.py"
     ],
     [
+      "corely/signature.py",
+      "github:ultrabstrong/Corely.MicroPython/corely/signature.py"
+    ],
+    [
       "corely/sleep.py",
       "github:ultrabstrong/Corely.MicroPython/corely/sleep.py"
     ],
     [
       "corely/system.py",
       "github:ultrabstrong/Corely.MicroPython/corely/system.py"
+    ],
+    [
+      "corely/tls.py",
+      "github:ultrabstrong/Corely.MicroPython/corely/tls.py"
     ],
     [
       "corely/update.py",
@@ -79,5 +87,5 @@
       "latest"
     ]
   ],
-  "version": "1.1.1"
+  "version": "1.2.0"
 }

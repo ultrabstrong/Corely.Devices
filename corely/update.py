@@ -129,11 +129,61 @@ def _hex(digest):
 	return "".join("{:02x}".format(b) for b in digest)
 
 
+def manifest_text(manifest):
+	lines = [manifest["version"]]
+	for entry in manifest["files"]:
+		lines.append("{} {} {}".format(entry["path"], entry["size"], entry["sha256"]))
+	return "\n".join(lines).encode()
+
+
+def manifest_digest(manifest):
+	return hashlib.sha256(manifest_text(manifest)).digest()
+
+
+def _key_bytes(key):
+	import binascii
+	return binascii.unhexlify(key) if isinstance(key, str) else bytes(key)
+
+
+def sign_manifest(manifest, private_key, provider=None):
+	import binascii
+	from corely.signature import Ed25519SignatureProvider
+	provider = provider or Ed25519SignatureProvider()
+	signature = provider.sign(manifest_digest(manifest), _key_bytes(private_key))
+	return binascii.hexlify(signature).decode()
+
+
+def is_signed(manifest, public_key, provider=None):
+	import binascii
+	from corely.signature import Ed25519SignatureProvider
+	signature = manifest.get("signature") if isinstance(manifest, dict) else None
+	if not public_key or not isinstance(signature, str) or len(signature) != 128:
+		return False
+	try:
+		provider = provider or Ed25519SignatureProvider()
+		return provider.verify(manifest_digest(manifest), binascii.unhexlify(signature), _key_bytes(public_key))
+	except (ValueError, KeyError, TypeError):
+		return False
+
+
+def version_number(version):
+	if not isinstance(version, str):
+		return (0, 0, 0)
+	parts = version.split("+", 1)[0].split(".")
+	if len(parts) != 3 or not all(p and p.isdigit() and len(p) <= 9 for p in parts):
+		return (0, 0, 0)
+	return tuple(int(p) for p in parts)
+
+
+def is_newer(version, than):
+	return version_number(version) > version_number(than)
+
+
 class Updater:
 	"""Checks a release address and stages a newer release for the next boot."""
 
 	def __init__(self, url, current_version, staging="/update", fetch=None,
-				 free_bytes=None, margin_bytes=32768):
+				 free_bytes=None, margin_bytes=32768, public_key=None):
 		"""
 		Args:
 			url: The release folder's address, e.g. "http://192.168.1.20:8000"
@@ -150,6 +200,7 @@ class Updater:
 		self.fetch = fetch or http_fetch
 		self.free_bytes = free_bytes or self._statvfs_free
 		self.margin_bytes = margin_bytes
+		self.public_key = public_key
 
 	def _statvfs_free(self):
 		stat = os.statvfs(self.staging.rsplit("/", 1)[0] or "/")
@@ -175,6 +226,12 @@ class Updater:
 		check_manifest(manifest)
 		if manifest["version"] == self.current_version:
 			return None
+		if self.public_key is not None:
+			signed = is_signed(manifest, self.public_key)
+			import gc
+			gc.collect()
+			if not signed:
+				raise UpdateError("the manifest for {} is not signed by the release key".format(manifest["version"]))
 		return manifest
 
 	async def download(self, manifest, progress=None):

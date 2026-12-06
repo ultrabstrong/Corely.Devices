@@ -132,5 +132,106 @@ class HelperTests(unittest.TestCase):
 		self.assertEqual(update.join('/update', 'lib/x.py'), '/update/lib/x.py')
 
 
+RELEASE_KEY = bytes(range(32))
+OTHER_KEY = bytes(range(1, 33))
+
+
+def public_of(private):
+	from corely.signature import Ed25519SignatureProvider
+	return Ed25519SignatureProvider().public_key(private)
+
+
+class SignedUpdateTests(unittest.IsolatedAsyncioTestCase):
+	def setUp(self):
+		self.dir = tempfile.mkdtemp().replace(os.sep, '/')
+		self.server = FakeServer({'main.py': b'print("v2")\n'})
+
+	def tearDown(self):
+		shutil.rmtree(self.dir)
+
+	def updater(self, public_key):
+		return Updater('https://pc', 'v1', staging=self.dir + '/update', fetch=self.server.fetch,
+			free_bytes=lambda: 10 ** 6, public_key=public_key)
+
+	async def test_a_signed_manifest_is_offered(self):
+		self.server.manifest['signature'] = update.sign_manifest(self.server.manifest, RELEASE_KEY)
+
+		manifest = await self.updater(public_of(RELEASE_KEY)).check()
+
+		self.assertEqual(manifest['version'], 'v2')
+
+	async def test_the_public_key_may_be_hex(self):
+		self.server.manifest['signature'] = update.sign_manifest(self.server.manifest, RELEASE_KEY)
+
+		manifest = await self.updater(public_of(RELEASE_KEY).hex()).check()
+
+		self.assertEqual(manifest['version'], 'v2')
+
+	async def test_an_unsigned_or_wrongly_signed_manifest_is_refused_before_any_download(self):
+		good = update.sign_manifest(self.server.manifest, RELEASE_KEY)
+		for signature in (None, update.sign_manifest(self.server.manifest, OTHER_KEY), 'zz' * 64, good[:-2]):
+			with self.subTest(signature):
+				self.server.manifest.pop('signature', None)
+				if signature is not None:
+					self.server.manifest['signature'] = signature
+				self.server.requests = []
+				with self.assertRaises(UpdateError):
+					await self.updater(public_of(RELEASE_KEY)).check()
+				self.assertEqual(self.server.requests, ['manifest.json'])
+
+	async def test_a_changed_file_list_breaks_the_signature(self):
+		self.server.manifest['signature'] = update.sign_manifest(self.server.manifest, RELEASE_KEY)
+		self.server.manifest['files'][0]['sha256'] = '1' * 64
+
+		with self.assertRaises(UpdateError):
+			await self.updater(public_of(RELEASE_KEY)).check()
+
+	async def test_up_to_date_needs_no_signature_check(self):
+		updater = Updater('https://pc', 'v2', staging=self.dir + '/update', fetch=self.server.fetch,
+			public_key=public_of(RELEASE_KEY))
+
+		self.assertIsNone(await updater.check())
+
+
+class ManifestSigningTests(unittest.TestCase):
+	MANIFEST = {'version': 'abc', 'files': [
+		{'path': 'lib/a.py', 'size': 3, 'sha256': 'a' * 64},
+		{'path': 'main.py', 'size': 10, 'sha256': 'b' * 64},
+	]}
+
+	def test_manifest_text_is_the_version_then_one_line_per_file(self):
+		self.assertEqual(update.manifest_text(self.MANIFEST),
+			b'abc\nlib/a.py 3 ' + b'a' * 64 + b'\nmain.py 10 ' + b'b' * 64)
+
+	def test_manifest_digest_ignores_the_signature_field(self):
+		self.assertEqual(update.manifest_digest(dict(self.MANIFEST, signature='00' * 64)),
+			hashlib.sha256(update.manifest_text(self.MANIFEST)).digest())
+
+	def test_is_signed_needs_a_key_and_a_whole_signature(self):
+		signed = dict(self.MANIFEST, signature=update.sign_manifest(self.MANIFEST, RELEASE_KEY))
+		self.assertTrue(update.is_signed(signed, public_of(RELEASE_KEY)))
+		for manifest, key in ((signed, None), (signed, b''), (self.MANIFEST, public_of(RELEASE_KEY)),
+							  ({'signature': signed['signature']}, public_of(RELEASE_KEY)), (None, public_of(RELEASE_KEY))):
+			with self.subTest(manifest=manifest, key=key):
+				self.assertFalse(update.is_signed(manifest, key))
+
+
+class VersionNumberTests(unittest.TestCase):
+	def test_version_number_reads_the_number_before_the_build(self):
+		self.assertEqual(update.version_number('1.2.3+abc.def'), (1, 2, 3))
+		self.assertEqual(update.version_number('10.0.0'), (10, 0, 0))
+
+	def test_version_number_is_zero_for_anything_malformed(self):
+		for version in (None, '', 'abc+123', '1.2', '1.2.3.4', '1..3', '1.x.3', '1234567890.0.0', 5):
+			with self.subTest(version):
+				self.assertEqual(update.version_number(version), (0, 0, 0))
+
+	def test_is_newer_compares_numbers_not_text(self):
+		self.assertTrue(update.is_newer('1.10.0', '1.9.9'))
+		self.assertFalse(update.is_newer('1.2.3+b', '1.2.3+a'))
+		self.assertFalse(update.is_newer('0.9.0', '1.0.0'))
+		self.assertTrue(update.is_newer('0.0.1', 'unnumbered'))
+
+
 if __name__ == '__main__':
 	unittest.main()

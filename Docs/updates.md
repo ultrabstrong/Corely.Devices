@@ -29,6 +29,32 @@ A release is a folder of files laid out as they sit on the device, plus `manifes
 
 Paths outside the filesystem (absolute, or containing `..`) fail the manifest check.
 
+## Signed Releases
+
+Give `Updater` the release key's public half and `check()` refuses any manifest it did not sign, before a single file is fetched:
+
+```python
+from corely.tls import TrustedRoots, VerifiedHttps
+
+https = VerifiedHttps(TrustedRoots("certs"))
+updater = Updater("https://releases.example.com", current_version,
+	fetch=https.fetch, public_key=RELEASE_KEY)    # 32 bytes, or 64 hex characters
+```
+
+The signature is Ed25519 over the SHA-256 of the manifest's text: the version, then one line of `path size sha256` per file. It sits in the manifest as `"signature"`, 128 hex characters. A release tool signs on the host with the same module:
+
+```python
+from corely.update import sign_manifest
+
+manifest["signature"] = sign_manifest(manifest, private_key)
+```
+
+`is_signed(manifest, public_key)` checks one without an `Updater`. Signing makes the release trusted whoever serves it; the private key stays on the machine that publishes releases, and a new key reaches devices in a release signed by the old one.
+
+## Version Numbers
+
+`version_number("1.4.0+abc.123")` reads the `major.minor.patch` before any `+` as a tuple, and anything malformed as `(0, 0, 0)`. `is_newer(version, than)` compares those numbers, so `1.10.0` is newer than `1.9.9` and two builds of one number are equal.
+
 ## Installing and Rolling Back
 
 ```mermaid
@@ -53,6 +79,6 @@ sequenceDiagram
 `Updater` stops at staging. Swapping the files in at boot, and rolling back a version that will not stay up, belong to the app, in code its releases never replace: an update must not be able to break its own way back. Install by renaming rather than copying, so a power cut mid install can resume.
 
 ## Notes
-- **Plain HTTP checks integrity, not origin.** Anyone who can answer for the address can serve a matching manifest. A hosted release needs HTTPS with the certificate checked.
+- **Plain HTTP checks integrity, not origin.** Anyone who can answer for the address can serve a matching manifest. A hosted release needs a signature, HTTPS with the certificate checked ([Signatures and Verified HTTPS](security.md)), or both.
 - `UpdateError` covers an unreachable server, a bad manifest, a mismatched file and a full disk.
 - `fetch` and `free_bytes` are injectable, for tests or another transport.

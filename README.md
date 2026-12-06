@@ -24,9 +24,10 @@ Corely is built around one contract: an Action is anything that can be switched 
 - Bluetooth UART as peripheral or central
 - Sensors (BME280, TSL2591, SGP40) under one sampler, with bus recovery
 - Sleep cycles woken by pin interrupts, threshold alarms, deep sleep
-- Rotating logs, watchdog, boot loop detection, over-the-air updates
+- Rotating logs, watchdog, boot loop detection, signed over-the-air updates
+- Ed25519 signing and HTTPS checked against roots the device carries
 
-Corely relies only on `machine`, `network` and `aioble`, and is developed against a Raspberry Pi Pico 2 W.
+Corely relies only on `machine`, `network` and `aioble`, and is developed against a Raspberry Pi Pico 2 W. Measured there: an Ed25519 signature takes about 1.1 s, a verification about 1.1 s and expanding a key 0.8 s, so run `gc.collect()` after signing and before opening TLS. The stock `RPI_PICO2_W` MicroPython 1.27 build has no Bluetooth pairing, so its Bluetooth links are unencrypted.
 
 ## Documentation
 Details about each module can be found in the [documentation](https://github.com/ultrabstrong/Corely.MicroPython/blob/master/Docs/index.md).

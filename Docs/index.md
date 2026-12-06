@@ -45,7 +45,8 @@ Amber is what changes state, green is what it switches; the Action contract in b
 - **Connectivity**: WiFi that stays connected and sets the clock, BLE UART in both roles
 - **Sensors**: one sampler owning every sensor, with recovery from a stuck I2C bus
 - **Low power**: sleep cycles woken by pin interrupts, latching threshold alarms, deep sleep
-- **Unattended running**: rotating logs, watchdog, boot loop detection, over-the-air updates
+- **Unattended running**: rotating logs, watchdog, boot loop detection, signed over-the-air updates
+- **Security**: Ed25519 signing and HTTPS checked against roots the device carries
 
 ## Topics
 - [Actions](actions.md)
@@ -59,6 +60,7 @@ Amber is what changes state, green is what it switches; the Action contract in b
 - [System Health](system-health.md)
 - [Logs](logs.md)
 - [Over-the-Air Updates](updates.md)
+- [Signatures and Verified HTTPS](security.md)
 
 ## Quick Start
 
@@ -93,6 +95,8 @@ asyncio.run(main())
 | `sensors` | `Sensor`, `Bme280`, `Tsl2591`, `Sgp40`, `SensorSampler`, `recover_i2c()` |
 | `sleep`, `alarms` | `SleepCycle`, `PinTrigger`, `ThresholdAlarm` |
 | `system`, `logs` | `Watchdog`, `BootGuard`, `SystemMonitor`, deep sleep, `RotatingFileHandler` |
-| `update` | `Updater` |
+| `update` | `Updater`, `sign_manifest()`, `is_signed()`, `version_number()` |
+| `signature` | `Ed25519SignatureProvider`, `sha512()` |
+| `tls` | `TrustedRoots`, `VerifiedHttps` |
 
 Modules are flat files in one package, imported as `from corely.led import Led`. `corely/__init__.py` re-exports nothing, so a project pays in RAM only for the modules it imports.
