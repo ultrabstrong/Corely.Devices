@@ -2,7 +2,7 @@ import asyncio
 import logging
 import time
 
-_log = logging.getLogger("corely.sensors")
+log = logging.getLogger("corely.sensors")
 
 
 class SensorError(Exception):
@@ -55,7 +55,7 @@ class Sensor:
 			self.consecutive_failures += 1
 			reason = str(e) or type(e).__name__
 			if not self._incident:
-				_log.warning("%s read failed: %s", self.name, reason)
+				log.warning("%s read failed: %s", self.name, reason)
 			self._incident += 1
 			self._good = 0
 			if self.debug:
@@ -66,7 +66,7 @@ class Sensor:
 		if self._incident:
 			self._good += 1
 			if self._good >= self.steady_after:
-				_log.warning("%s steady again after %d failed reads", self.name, self._incident)
+				log.warning("%s steady again after %d failed reads", self.name, self._incident)
 				self._incident = 0
 				self._good = 0
 		self.latest = readings
@@ -317,12 +317,12 @@ class SensorSampler:
 		self._all_failing = self._all_failing + 1 if all_failing else 0
 
 		if self.recover_bus and self._all_failing and self._all_failing % every == 0:
-			_log.warning("Every sensor failing - recovering the I2C bus")
+			log.warning("Every sensor failing: recovering the I2C bus")
 			try:
 				self.recover_bus()
 				self.bus_recoveries += 1
 			except Exception as e:
-				_log.warning("I2C bus recovery failed: %s", e)
+				log.warning("I2C bus recovery failed: %s", e)
 			for sensor in self.sensors:
 				self._reopen(sensor)
 			return
@@ -339,7 +339,7 @@ class SensorSampler:
 				print(f"{sensor.name}: reopen failed: {e}")
 			return
 		if sensor.reopens == 1 or self.debug:
-			_log.warning("%s re-opened after %d failed reads", sensor.name, sensor.consecutive_failures)
+			log.warning("%s re-opened after %d failed reads", sensor.name, sensor.consecutive_failures)
 
 	async def next(self):
 		await self._sampled.wait()
