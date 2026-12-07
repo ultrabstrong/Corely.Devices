@@ -161,13 +161,24 @@ def is_newer(version, than):
 def image_digest(slot, size, block_size=4096):
 	digest = hashlib.sha256()
 	block = bytearray(block_size)
-	offset = 0
-	while offset < size:
-		slot.read(offset, block)
-		take = min(block_size, size - offset)
-		digest.update(block if take == block_size else block[:take])
-		offset += take
+	for offset in range(0, size, block_size):
+		_read_block(slot, offset, block, size, digest)
 	return _hex(digest.digest())
+
+
+async def _image_digest_yielding(slot, size, block_size):
+	digest = hashlib.sha256()
+	block = bytearray(block_size)
+	for offset in range(0, size, block_size):
+		_read_block(slot, offset, block, size, digest)
+		await asyncio.sleep_ms(0)
+	return _hex(digest.digest())
+
+
+def _read_block(slot, offset, block, size, digest):
+	slot.read(offset, block)
+	take = min(len(block), size - offset)
+	digest.update(block if take == len(block) else block[:take])
 
 
 class Updater:
@@ -250,8 +261,11 @@ class Updater:
 			raise UpdateError("an image release has exactly one file")
 		entry = files[0]
 		size = int(entry["size"])
-		if size > slot.size:
-			raise UpdateError("{} is {}KB; the slot holds {}KB".format(entry["path"], size // 1024, slot.size // 1024))
+		if size == 0:
+			raise UpdateError("{} is empty".format(entry["path"]))
+		padded = (size + block_size - 1) // block_size * block_size
+		if padded > slot.size:
+			raise UpdateError("{} is {}KB; the slot holds {}KB".format(entry["path"], padded // 1024, slot.size // 1024))
 		block = bytearray(block_size)
 		view = memoryview(block)
 		digest = hashlib.sha256()
@@ -260,11 +274,16 @@ class Updater:
 		def flush():
 			for i in range(state[0], block_size):
 				block[i] = 0xFF
-			slot.write(state[1], block)
+			try:
+				slot.write(state[1], block)
+			except (OSError, ValueError) as e:
+				raise UpdateError("cannot write the slot at offset {}: {}".format(state[1], e))
 			state[1] += block_size
 			state[0] = 0
 
 		def sink(data):
+			if state[1] + state[0] + len(data) > size:
+				raise UpdateError("{} is longer than the manifest says".format(entry["path"]))
 			digest.update(data)
 			data = memoryview(data)
 			while len(data):
@@ -274,8 +293,6 @@ class Updater:
 				data = data[take:]
 				if state[0] == block_size:
 					flush()
-				if state[1] + state[0] > size:
-					raise UpdateError("{} is longer than the manifest says".format(entry["path"]))
 
 		try:
 			await self.fetch(self.url + "/" + entry["path"], sink)
@@ -288,7 +305,11 @@ class Updater:
 			flush()
 		if written != size or _hex(digest.digest()) != entry["sha256"]:
 			raise UpdateError("{} does not match the manifest".format(entry["path"]))
-		if image_digest(slot, size, block_size) != entry["sha256"]:
+		try:
+			read_back = await _image_digest_yielding(slot, size, block_size)
+		except (OSError, ValueError) as e:
+			raise UpdateError("cannot read the slot back: {}".format(e))
+		if read_back != entry["sha256"]:
 			raise UpdateError("{} did not read back from the slot as written".format(entry["path"]))
 
 	def stage(self, manifest):

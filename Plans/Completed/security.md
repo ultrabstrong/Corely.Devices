@@ -1,6 +1,6 @@
 # Signatures, signed updates and verified HTTPS
 
-Status: built on the `security` branch as 1.2.0, not yet released.
+Status: released as 1.2.0 (`Corely.MicroPython-v1.2.0`): `corely.signature`, signed `corely.update` releases and `corely.tls`. 1.3.0 added whole image updates on top.
 
 A product built on Corely needed releases a device can trust whoever serves them, HTTPS checked against roots the device carries, and a signing key per device. Each was written there first and is generic, so it moves here.
 

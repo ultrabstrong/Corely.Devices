@@ -86,6 +86,7 @@ CPython runs the tests, so these pass on a PC and fail on a device. `scripts/bui
 ## Style
 
 - Tabs for indentation.
+- No comments or docstrings: names and tests carry the meaning, and `Docs/` carries the reasoning.
 - Log through `logging` once per incident, never per reading or retry: on a device every line is a flash write.
 
 ## Documentation
