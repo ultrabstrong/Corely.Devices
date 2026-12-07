@@ -268,18 +268,22 @@ class WiFiMonitor:
 _clock_set = False
 
 
-def sync_clock(host=None):
+def sync_clock(host=None, tries=1):
 	global _clock_set
 	import ntptime
 	if host:
 		ntptime.host = host
-	try:
-		ntptime.settime()
-	except (OSError, OverflowError) as e:
-		log.warning("Clock sync failed: %s", e)
-		return False
-	_clock_set = True
-	return True
+	error = None
+	for _ in range(max(1, tries)):
+		try:
+			ntptime.settime()
+		except (OSError, OverflowError) as e:
+			error = e
+			continue
+		_clock_set = True
+		return True
+	log.warning("Clock sync failed: %s", error)
+	return False
 
 
 def clock_is_set():

@@ -330,6 +330,19 @@ class ClockTests(unittest.TestCase):
 		with mock.patch.dict('sys.modules', {'ntptime': ntptime}):
 			self.assertFalse(wifi.sync_clock())
 
+	def test_sync_clock_retries_quietly_and_warns_only_when_every_try_fails(self):
+		ntptime = mock.Mock()
+		ntptime.settime.side_effect = [OSError(110), None]
+		with mock.patch.dict('sys.modules', {'ntptime': ntptime}):
+			with self.assertNoLogs('corely.wifi', level='WARNING'):
+				self.assertTrue(wifi.sync_clock(tries=2))
+		ntptime.settime.side_effect = OSError(110)
+		with mock.patch.dict('sys.modules', {'ntptime': ntptime}):
+			with self.assertLogs('corely.wifi', level='WARNING') as logged:
+				self.assertFalse(wifi.sync_clock(tries=3))
+		self.assertEqual(len(logged.output), 1)
+		self.assertEqual(ntptime.settime.call_count, 5)
+
 
 class WiFiActionTests(unittest.IsolatedAsyncioTestCase):
 	def setUp(self):

@@ -63,7 +63,7 @@ Internet access is proven by opening a socket to `8.8.8.8:53`, without blocking.
 
 ## Clock
 
-`sync_clock()` sets the clock to UTC with the built-in `ntptime` and returns whether it worked. `clock_is_set()` says whether it has this boot. Until then the board's time of day is meaningless.
+`sync_clock()` sets the clock to UTC with the built-in `ntptime` and returns whether it worked. `sync_clock(tries=2)` tries again at once and warns only when every try fails: the first request after joining often times out while the network settles. `clock_is_set()` says whether it has this boot. Until then the board's time of day is meaningless.
 
 ## Notes
 - **Turn WiFi off before sleeping.** `lightsleep()` returns at once while the radio is on, so a [sleep cycle](sleep.md) would spin awake. `stay.off()` switches the radio off.
