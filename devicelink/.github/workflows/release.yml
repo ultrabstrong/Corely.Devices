@@ -1,0 +1,156 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "Corely.DeviceLink*-v*"
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    outputs:
+      kind: ${{ steps.package.outputs.kind }}
+      version: ${{ steps.package.outputs.version }}
+      csproj: ${{ steps.package.outputs.csproj }}
+      pack_args: ${{ steps.package.outputs.pack_args }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Package
+        id: package
+        run: bash scripts/release-package.sh "$GITHUB_REF_NAME"
+
+  dotnet:
+    needs: package
+    if: needs.package.outputs.kind == 'dotnet'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.x
+
+      - name: Restore
+        run: dotnet restore Corely.DeviceLink.slnx
+
+      - name: Build
+        run: dotnet build Corely.DeviceLink.slnx --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test --solution Corely.DeviceLink.slnx --configuration Release --no-build
+
+      - name: Pack
+        run: >
+          dotnet pack ${{ needs.package.outputs.csproj }}
+          --configuration Release
+          --no-build
+          ${{ needs.package.outputs.pack_args }}
+          --output ./artifacts
+
+      - name: List packages
+        run: ls -l ./artifacts
+
+      - name: NuGet login (OIDC to short-lived key)
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ultrabstrong
+
+      - name: Push
+        run: >
+          dotnet nuget push "./artifacts/*.nupkg"
+          --api-key ${{ steps.login.outputs.NUGET_API_KEY }}
+          --source https://api.nuget.org/v3/index.json
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: ./artifacts/*
+
+  micropython:
+    needs: package
+    if: needs.package.outputs.kind == 'micropython'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Fetch pinned dependencies
+        run: python scripts/deps.py
+
+      - name: Install mpy-cross
+        run: pip install "mpy-cross==1.27.0.post2"
+
+      - name: Test
+        working-directory: micropython/tests
+        run: python -m unittest discover -s . -t .
+
+      - name: package.json lists every module
+        run: python scripts/micropython.py package-check
+
+      - name: Build
+        run: python scripts/micropython.py build
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" dist/*
+          --title "Corely.DeviceLink.MicroPython ${{ needs.package.outputs.version }}"
+          --generate-notes
+          --notes "Install on a board: \`mpremote mip install github:ultrabstrong/Corely.DeviceLink/micropython@$GITHUB_REF_NAME\`"
+
+  dart:
+    needs: package
+    if: needs.package.outputs.kind == 'dart'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: 3.14.0
+
+      - name: Get
+        working-directory: dart
+        run: dart pub get
+
+      - name: Analyze
+        working-directory: dart
+        run: dart analyze --fatal-infos
+
+      - name: Test
+        working-directory: dart
+        run: dart test
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME"
+          --title "Corely.DeviceLink.Dart ${{ needs.package.outputs.version }}"
+          --generate-notes
+          --notes "Depend on it from pubspec.yaml: \`corely_device_link: {git: {url: https://github.com/ultrabstrong/Corely.DeviceLink.git, path: dart, ref: $GITHUB_REF_NAME}}\`"

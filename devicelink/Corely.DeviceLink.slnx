@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Corely.DeviceLink.UnitTests/Corely.DeviceLink.UnitTests.csproj" />
+  <Project Path="Corely.DeviceLink/Corely.DeviceLink.csproj" />
+</Solution>

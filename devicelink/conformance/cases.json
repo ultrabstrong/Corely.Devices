@@ -1,0 +1,546 @@
+{
+  "prefix": "X-Example",
+  "setup": [
+    {
+      "request": {
+        "op": "hello"
+      },
+      "answer": {
+        "op": "hello",
+        "ok": true,
+        "mac": "2ccf67b800a7",
+        "public_key": "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=",
+        "algorithm": "ed25519",
+        "fw": "1.2.3+abc1234.1a2b3c",
+        "board": "example",
+        "paired": false,
+        "settings_id": null
+      }
+    },
+    {
+      "request": {
+        "op": "networks"
+      },
+      "answer": {
+        "op": "networks",
+        "ok": true,
+        "networks": [
+          {
+            "ssid": "home",
+            "rssi": -50,
+            "open": false
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "op": "wifi",
+        "ssid": "home",
+        "password": "secret"
+      },
+      "answer": {
+        "op": "wifi",
+        "ok": true
+      }
+    },
+    {
+      "request": {
+        "op": "device_url",
+        "url": "https://api.example/api/v1/device-link/019a8f3c-5b2e-7c41-9d0a-3e6f1b2c4d5e/"
+      },
+      "answer": {
+        "op": "device_url",
+        "ok": true
+      }
+    },
+    {
+      "request": {
+        "op": "connect"
+      },
+      "answer": {
+        "op": "connect",
+        "ok": true,
+        "online": {
+          "step": "joining_wifi",
+          "reason": null,
+          "error": null
+        }
+      }
+    },
+    {
+      "request": {
+        "op": "status"
+      },
+      "answer": {
+        "op": "status",
+        "ok": true,
+        "wifi": "joined",
+        "ip": "10.0.0.5",
+        "paired": true,
+        "settings_id": "019a8f3c-5b2e-7c41-9d0a-3e6f1b2c4d00",
+        "last_report": {
+          "status": 200,
+          "error": null,
+          "t": 1765000000
+        },
+        "online": {
+          "step": "done",
+          "reason": null,
+          "error": null
+        }
+      }
+    },
+    {
+      "request": {
+        "op": "check_in"
+      },
+      "answer": {
+        "op": "check_in",
+        "ok": true,
+        "started": true
+      }
+    },
+    {
+      "request": {
+        "op": "done"
+      },
+      "answer": {
+        "op": "done",
+        "ok": true
+      }
+    },
+    {
+      "request": {
+        "op": "cancel"
+      },
+      "answer": {
+        "op": "cancel",
+        "ok": true
+      }
+    }
+  ],
+  "refused": {
+    "op": "wifi",
+    "ok": false,
+    "error": "ssid must be 1 to 32 characters"
+  },
+  "signed_requests": [
+    {
+      "seed": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+      "public_key": "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=",
+      "method": "POST",
+      "path": "/api/v1/device-link/019a8f3c-5b2e-7c41-9d0a-3e6f1b2c4d5e/reports",
+      "time": 1765000000,
+      "settings_id": "019a8f3c-5b2e-7c41-9d0a-3e6f1b2c4d00",
+      "firmware": "1.2.3+abc1234.1a2b3c",
+      "body": "{\"boot\":3,\"sent_at\":1765000000}",
+      "message": "POST\n/api/v1/device-link/019a8f3c-5b2e-7c41-9d0a-3e6f1b2c4d5e/reports\n1765000000\n019a8f3c-5b2e-7c41-9d0a-3e6f1b2c4d00\n1.2.3+abc1234.1a2b3c\n{\"boot\":3,\"sent_at\":1765000000}",
+      "signature": "8zD1Ws24xpgFtrWOE4zD7hLxcJZanDakSRwNlCR4LqwBi29ZQ7q+tQ1o7gZIplJ8m5hkTEstdwSCeYvZJCg6Bg=="
+    },
+    {
+      "seed": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+      "public_key": "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=",
+      "method": "GET",
+      "path": "/api/v1/device-link/019a8f3c-5b2e-7c41-9d0a-3e6f1b2c4d5e/settings",
+      "time": 1765000000,
+      "settings_id": null,
+      "firmware": null,
+      "body": "",
+      "message": "GET\n/api/v1/device-link/019a8f3c-5b2e-7c41-9d0a-3e6f1b2c4d5e/settings\n1765000000\n\n\n",
+      "signature": "+Y2jY9mIRQuhzslmPH6Z5B0Ldnv9iGdGGcq5sOua2y/OTEnxBZRlVLuF48WBry/mS0tD63b6ukLt4tzgnjAZDg=="
+    }
+  ],
+  "request_headers": [
+    "X-Example-Time",
+    "X-Example-Signature",
+    "X-Example-Settings-Id",
+    "X-Example-Firmware"
+  ],
+  "answer_headers": [
+    "X-Example-Settings-Id",
+    "X-Example-Firmware"
+  ],
+  "signed_window_s": 300,
+  "nearby_key_header": "X-Example-Nearby-Key",
+  "nearby_pass": {
+    "seed": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8=",
+    "public_key": "Kay64UG8yvCyLhqU000LxzYeUm0L/hLIl5S8kyKWbdc=",
+    "mac": "28cdc1a700a7",
+    "challenge": "00112233445566778899aabbccddeeff",
+    "expires": 1765000300,
+    "now": 1765000000,
+    "longest_s": 600,
+    "message": "nearby\n28cdc1a700a7\n00112233445566778899aabbccddeeff\n1765000300",
+    "signature": "NIwepfWHtpwvPFW9HkkGnviVYomdZKkFFrd1fCydtV/PGHZRxv79tdPIYKhstSCCzTSInTkQe3soOgB99PjEBQ==",
+    "refused": [
+      { "change": { "mac": "28cdc1a70000" }, "error": "the pass is for another device" },
+      { "change": { "challenge": "ffeeddccbbaa99887766554433221100" }, "error": "the pass is for another connection" },
+      { "change": { "now": 1765000301 }, "error": "the pass has expired" },
+      { "change": { "now": 1764999000 }, "error": "the pass lasts longer than 600 seconds" },
+      { "change": { "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==" }, "error": "the pass is not signed by the owner" },
+      { "change": { "public_key": null }, "error": "this device does not know its owner's key yet" },
+      { "change": { "now": null }, "error": "this device does not know the time yet" }
+    ],
+    "locked_ops_allowed": ["hello", "nearby", "done", "cancel"],
+    "locked_error": "needs a nearby pass",
+    "kept_from_pass_error": "this needs the button held on the device",
+    "ending_error": "setup mode is ending"
+  },
+  "setup_timing_s": {
+    "idle": 60,
+    "connected_idle": 180,
+    "max": 600,
+    "keep_alive": 20
+  },
+  "versions": {
+    "numbers": [
+      [
+        "1.2.3",
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      [
+        "1.2.3+abc1234.1a2b3c",
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      [
+        "0.2.0+eaa8e37",
+        [
+          0,
+          2,
+          0
+        ]
+      ],
+      [
+        "10.0.1",
+        [
+          10,
+          0,
+          1
+        ]
+      ],
+      [
+        null,
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      [
+        "",
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      [
+        "abc1234+1a2b3c",
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      [
+        "1.2",
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      [
+        "1.2.3.4",
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      [
+        "1.-2.3",
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      [
+        "1.2.x",
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      [
+        "1..3",
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      [
+        "1234567890.0.0",
+        [
+          0,
+          0,
+          0
+        ]
+      ]
+    ],
+    "comparisons": [
+      [
+        "1.2.3",
+        "1.2.4",
+        -1
+      ],
+      [
+        "1.10.0",
+        "1.9.9",
+        1
+      ],
+      [
+        "2.0.0+a",
+        "2.0.0+b",
+        0
+      ],
+      [
+        "0.0.1",
+        null,
+        1
+      ],
+      [
+        "abc",
+        "0.0.0",
+        0
+      ]
+    ],
+    "endpoint": {
+      "path": "/api/v1/versions",
+      "fields": [
+        "minimum_firmware",
+        "minimum_app",
+        "minimum_firmware_for_app",
+        "latest_firmware"
+      ]
+    }
+  },
+  "announcements": [
+    {
+      "started": "0.3.0",
+      "running": "0.3.0",
+      "latest": "0.4.0",
+      "minimum": "0.1.0",
+      "auto_update": true,
+      "announced": "0.3.0"
+    },
+    {
+      "started": "0.1.0",
+      "running": "0.2.0",
+      "latest": null,
+      "minimum": "0.1.0",
+      "auto_update": false,
+      "announced": "0.1.0"
+    },
+    {
+      "started": null,
+      "running": "0.2.0",
+      "latest": "0.3.0",
+      "minimum": "0.1.0",
+      "auto_update": true,
+      "announced": "0.3.0"
+    },
+    {
+      "started": null,
+      "running": "0.2.0",
+      "latest": "0.3.0",
+      "minimum": "0.1.0",
+      "auto_update": false,
+      "announced": null
+    },
+    {
+      "started": null,
+      "running": "0.0.9",
+      "latest": "0.3.0",
+      "minimum": "0.1.0",
+      "auto_update": false,
+      "announced": "0.3.0"
+    },
+    {
+      "started": null,
+      "running": "abc1234",
+      "latest": "0.3.0",
+      "minimum": "0.1.0",
+      "auto_update": false,
+      "announced": "0.3.0"
+    },
+    {
+      "started": null,
+      "running": "0.3.0+x",
+      "latest": "0.3.0+y",
+      "minimum": "0.1.0",
+      "auto_update": true,
+      "announced": null
+    },
+    {
+      "started": null,
+      "running": "0.4.0",
+      "latest": "0.3.0",
+      "minimum": "0.1.0",
+      "auto_update": true,
+      "announced": null
+    },
+    {
+      "started": null,
+      "running": "0.2.0",
+      "latest": null,
+      "minimum": "0.1.0",
+      "auto_update": true,
+      "announced": null
+    }
+  ],
+  "release": {
+    "manifest_path": "/firmware/manifest.json",
+    "manifest_fields": [
+      "version",
+      "files",
+      "signature"
+    ],
+    "file_fields": [
+      "path",
+      "size",
+      "sha256"
+    ]
+  },
+  "device_url": {
+    "allowed_hosts": [
+      "api.example",
+      "localhost:8443"
+    ],
+    "allowed": [
+      [
+        "https://api.example/api/v1/device-link/x/",
+        "https://api.example/api/v1/device-link/x/"
+      ],
+      [
+        "https://API.Example/api/v1/device-link/x",
+        "https://API.Example/api/v1/device-link/x/"
+      ],
+      [
+        "https://localhost:8443/api/v1/device-link/x/",
+        "https://localhost:8443/api/v1/device-link/x/"
+      ]
+    ],
+    "refused": [
+      {
+        "url": "https://api.example.evil/api/v1/device-link/x/",
+        "error": "url must be on api.example, localhost:8443, not api.example.evil"
+      },
+      {
+        "url": "https://evil/api.example/",
+        "error": "url must be on api.example, localhost:8443, not evil"
+      },
+      {
+        "url": "https://api.example:8443/x/",
+        "error": "url must be on api.example, localhost:8443, not api.example:8443"
+      },
+      {
+        "url": "https://localhost/x/",
+        "error": "url must be on api.example, localhost:8443, not localhost"
+      },
+      {
+        "url": "https://api.example@evil/x/",
+        "error": "url must be on api.example, localhost:8443, not api.example@evil"
+      },
+      {
+        "url": "https://api.example?@evil/x/",
+        "error": "url host must not hold ?, #, @ or \\"
+      },
+      {
+        "url": "https://api.example#@evil/x/",
+        "error": "url host must not hold ?, #, @ or \\"
+      },
+      {
+        "url": "http://api.example/x/",
+        "error": "url must start with https://"
+      }
+    ],
+    "none_allowed_error": "this device takes no API address"
+  },
+  "request_ids": {
+    "link": 2,
+    "hello": {
+      "request": {
+        "op": "hello",
+        "id": 1
+      },
+      "answer_has": {
+        "op": "hello",
+        "ok": true,
+        "id": 1,
+        "link": 2
+      }
+    },
+    "refused": {
+      "request": {
+        "op": "wifi",
+        "id": 7,
+        "ssid": ""
+      },
+      "answer": {
+        "op": "wifi",
+        "ok": false,
+        "id": 7,
+        "error": "ssid must be 1 to 32 characters",
+        "code": "refused"
+      }
+    },
+    "locked": {
+      "request": {
+        "op": "status",
+        "id": 3
+      },
+      "answer": {
+        "op": "status",
+        "ok": false,
+        "id": 3,
+        "error": "needs a nearby pass",
+        "code": "locked"
+      }
+    },
+    "unknown_op": {
+      "request": {
+        "op": "fly",
+        "id": 4
+      },
+      "answer": {
+        "op": "fly",
+        "ok": false,
+        "id": 4,
+        "error": "unknown op",
+        "code": "unknown_op"
+      }
+    },
+    "codes": [
+      "locked",
+      "button_only",
+      "ending",
+      "unknown_op",
+      "bad_message",
+      "refused"
+    ],
+    "locked_connection_s": 30
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "urls": [
+    [
+      "devicelink/__init__.py",
+      "github:ultrabstrong/Corely.DeviceLink/micropython/devicelink/__init__.py"
+    ],
+    [
+      "devicelink/identity.py",
+      "github:ultrabstrong/Corely.DeviceLink/micropython/devicelink/identity.py"
+    ],
+    [
+      "devicelink/request.py",
+      "github:ultrabstrong/Corely.DeviceLink/micropython/devicelink/request.py"
+    ],
+    [
+      "devicelink/setup.py",
+      "github:ultrabstrong/Corely.DeviceLink/micropython/devicelink/setup.py"
+    ]
+  ],
+  "deps": [
+    [
+      "github:ultrabstrong/Corely.MicroPython",
+      "Corely.MicroPython-v1.5.0"
+    ]
+  ],
+  "version": "1.3.0"
+}
