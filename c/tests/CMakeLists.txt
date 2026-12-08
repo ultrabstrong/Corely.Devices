@@ -10,3 +10,7 @@ foreach(component IN LISTS CORELY_CORE_COMPONENTS)
     set_tests_properties(${target} PROPERTIES
         ENVIRONMENT "LLVM_PROFILE_FILE=${CMAKE_BINARY_DIR}/profiles/${target}.profraw")
 endforeach()
+
+add_executable(json_accepts ${CMAKE_CURRENT_SOURCE_DIR}/json/json_accepts.c)
+target_link_libraries(json_accepts PRIVATE corely_core)
+target_compile_options(json_accepts PRIVATE ${CORELY_WARNINGS})

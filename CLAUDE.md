@@ -43,9 +43,9 @@ One tag releases one package, `<PackageId>-v<Version>`, and the tag's version mu
 
 **Numbers and time.** Fixed width types. Monotonic time is `uint32_t` milliseconds compared through `corely_ms_since`. No `double`; `float` only in sensor maths.
 
-**Compiler flags.** `sources.cmake` holds them, with `-Werror`. Vendored code under `c/third_party/` builds with its own warnings, keeps its comments, and gets a row in `c/third_party/README.md`.
+**Compiler flags.** `sources.cmake` holds them, with `-Werror`, and lists every core source by name (no globs, since ESP-IDF reads it in script mode); `scripts/check_sources.py` fails when the list and `c/src` disagree. Vendored code under `c/third_party/` builds with its own warnings, keeps its comments, and gets a row in `c/third_party/README.md`.
 
-**Tests.** Unity, host first, with hand written fakes of each port; AddressSanitizer and UndefinedBehaviorSanitizer on every host run. Test names read `test_<function>_<expected>_for_<input>`. Every public function has a test (`scripts/check_public_tests.py`), line coverage of the core stays at or above 90% (`scripts/check_coverage.py`), and every parser of outside input gets a libFuzzer target in `c/fuzz/` with its corpus kept. No test reads the wall clock.
+**Tests.** Unity, host first, with hand written fakes of each port; AddressSanitizer and UndefinedBehaviorSanitizer on every host run. Test names read `test_<function>_<expected>_for_<input>`. Every public function has a test (`scripts/check_public_tests.py`), line coverage of the core stays at or above 90% (`scripts/check_coverage.py`), and every parser of outside input gets a libFuzzer target in `c/fuzz/`, its seed corpus kept in `c/fuzz/corpus/<target>/`. `json` is also checked against Python's `json` on thousands of generated inputs (`scripts/json_differential.py`); ours refuses what RFC 8259 or UTF-8 refuse, including the lone surrogates, NaN and Infinity that Python takes. No test reads the wall clock.
 
 **clang-tidy** runs bugprone, clang-analyzer, misc, performance and `readability-function-size` (60 lines, 4 levels). One check is off, for a stated reason: `clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling` asks for the Annex K `_s` functions, which neither newlib nor glibc provides, and bounds are checked before every `memcpy` instead.
 

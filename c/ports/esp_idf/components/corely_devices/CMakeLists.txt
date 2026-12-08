@@ -1,8 +1,11 @@
 include(${CMAKE_CURRENT_LIST_DIR}/../../../../sources.cmake)
 
 idf_component_register(
-    SRCS ${CORELY_CORE_SOURCES}
+    SRCS ${CORELY_CORE_SOURCES} ${CORELY_THIRD_PARTY_SOURCES}
     INCLUDE_DIRS ${CORELY_CORE_INCLUDE_DIRS}
 )
 
-target_compile_options(${COMPONENT_LIB} PRIVATE ${CORELY_WARNINGS} -std=c11)
+if(NOT CMAKE_BUILD_EARLY_EXPANSION)
+    target_compile_options(${COMPONENT_LIB} PRIVATE -std=c11)
+    corely_apply_warnings()
+endif()

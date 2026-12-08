@@ -28,6 +28,8 @@ def sources():
 
 
 def core_problem(relative, kind, name, vendored):
+    if kind == '"' and "/" not in name and (ROOT / relative).parent.joinpath(name).is_file():
+        return None
     if kind == "<":
         allowed = CORE_SYSTEM | (FORMATTING_SYSTEM if relative in FORMATTING_FILES else set())
         if name not in allowed:

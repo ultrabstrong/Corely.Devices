@@ -4,11 +4,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 build=c/build/host
-mapfile -t ours < <(find c/include c/src c/tests -name '*.[ch]' | sort)
+mapfile -t ours < <(find c/include c/src c/tests c/fuzz -name '*.[ch]' | sort)
 mapfile -t core < <(find c/src -name '*.c' | sort)
 
 echo "== layout"
 clang-format --dry-run --Werror "${ours[@]}"
+
+echo "== source list"
+python3 scripts/check_sources.py
 
 echo "== layers"
 python3 scripts/check_layers.py
@@ -26,10 +29,13 @@ clang-tidy --quiet -p "$build" "${core[@]}"
 
 echo "== cppcheck"
 cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --std=c11 \
-    -I c/include --quiet c/src
+    -I c/include -I c/third_party/jsmn --quiet c/src
 
 echo "== tests"
 ctest --test-dir "$build" --output-on-failure
+
+echo "== json against Python"
+LLVM_PROFILE_FILE="$build/json_accepts.profraw" python3 scripts/json_differential.py "$build/tests/json_accepts"
 
 echo "== coverage"
 python3 scripts/check_coverage.py "$build" c/src
@@ -51,9 +57,9 @@ else
     cmake --build "$fuzz_build"
     for target in "${targets[@]}"; do
         name="$(basename "$target" .c)"
-        corpus="c/fuzz/corpus/$name"
-        mkdir -p "$corpus"
-        "$fuzz_build/fuzz/fuzz_$name" -max_total_time=60 "$corpus"
+        found="$fuzz_build/corpus/$name"
+        mkdir -p "$found"
+        "$fuzz_build/fuzz/fuzz_$name" -max_total_time=60 -artifact_prefix="$fuzz_build/" "$found" "c/fuzz/corpus/$name"
     done
 fi
 
