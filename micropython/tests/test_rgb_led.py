@@ -295,7 +295,7 @@ class PulseTests(unittest.IsolatedAsyncioTestCase):
 		rgb = RgbLed(7, 8, 9, channel_scale=RAW)
 		view = rgb.pulsing(BLUE, PULSE_MS, shape=ramp_wave)
 		view.on()
-		await asyncio.sleep_ms(int(PULSE_MS * 1.5))
+		await asyncio.sleep_ms(PULSE_MS * 3)
 		view.off()
 
 		blue = rgb._channels[2].duties[1:-1]

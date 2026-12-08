@@ -28,4 +28,5 @@ Lines read:
 - **Log incidents, not readings.** Every line is a flash write. Corely logs a failure when it starts and ends, never per attempt.
 - `level` defaults to `WARNING`; pass `logging.INFO` to keep more.
 - `tail(lines)` reads the last few lines without loading the whole file.
+- `clear()` deletes the live file and every backup, as a wipe needs, and the size cap counts from nothing again.
 - `format_exception()` turns an exception and its traceback into text on MicroPython or CPython.

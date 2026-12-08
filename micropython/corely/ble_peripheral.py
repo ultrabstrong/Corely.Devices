@@ -109,7 +109,7 @@ class BleUartPeripheral:
 
 				tasks = [asyncio.create_task(self._receive_loop(connection)),
 						 asyncio.create_task(self._send_loop(connection))]
-				if self.on_line:
+				if self.on_line and self.line_pause_ms:
 					tasks.append(asyncio.create_task(self._pause_loop()))
 				try:
 					await connection.disconnected(timeout_ms=None)

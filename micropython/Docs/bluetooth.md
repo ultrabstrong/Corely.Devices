@@ -22,7 +22,7 @@ peripheral = BleUartPeripheral(
 asyncio.create_task(peripheral.run())
 ```
 
-`on_write` receives each write's bytes as they arrive; `on_line` receives text lines without their endings. A line ends at a newline or a pause (`line_pause_ms`), because terminal apps differ on sending one. A pause never cuts a line while writes are still waiting to be read.
+`on_write` receives each write's bytes as they arrive; `on_line` receives text lines without their endings. A line ends at a newline or a pause (`line_pause_ms`), because terminal apps differ on sending one. A pause never cuts a line while writes are still waiting to be read. A protocol whose lines always end in a newline passes `line_pause_ms=None`, so a slow line is never cut in two.
 
 `send()` returns `False` when nothing is connected, or when the reply would take more than 16 KB of queue, which ends the connection instead.
 

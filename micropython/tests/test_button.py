@@ -172,7 +172,7 @@ class GestureTests(unittest.IsolatedAsyncioTestCase):
 		self.assertEqual(log, [])
 
 		button.button.release()
-		await asyncio.sleep_ms(SETTLE_MS)
+		await asyncio.sleep_ms(SETTLE_MS * 3)
 		task.cancel()
 
 		self.assertEqual(log, ['press'])

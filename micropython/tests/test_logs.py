@@ -119,6 +119,26 @@ class RotationTests(LogTestCase):
 
 		self.assertEqual(handler.closed_files(), [handler.backup(3), handler.backup(2), handler.backup(1)])
 
+	def test_clear_removes_the_live_file_and_every_backup(self):
+		handler = self.make(max_bytes=200, backups=2)
+		self.fill(handler, 30)
+
+		handler.clear()
+
+		self.assertFalse(os.path.exists(self.path))
+		self.assertFalse(os.path.exists(handler.backup(1)))
+		self.assertFalse(os.path.exists(handler.backup(2)))
+		self.assertEqual(handler.total_bytes(), 0)
+
+	def test_after_clear_the_size_cap_counts_from_nothing(self):
+		handler = self.make(max_bytes=500, backups=1)
+		self.fill(handler, 6)
+
+		handler.clear()
+		self.fill(handler, 6)
+
+		self.assertFalse(os.path.exists(handler.backup(1)))
+
 	def test_picks_up_an_existing_file_size(self):
 		with open(self.path, "w") as f:
 			f.write("x" * 190 + "\n")

@@ -105,6 +105,12 @@ class RotatingFileHandler:
 			_remove(self.path)
 		self._size = 0
 
+	def clear(self):
+		_remove(self.path)
+		for n in range(1, self.backups + 1):
+			_remove(self.backup(n))
+		self._size = 0
+
 	def backup(self, n):
 		return "{}.{}".format(self.path, n)
 

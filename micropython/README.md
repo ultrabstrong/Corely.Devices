@@ -3,16 +3,16 @@ Asyncio building blocks for MicroPython devices: actions, LEDs, buttons, WiFi, B
 
 ## Installation
 ```bash
-mpremote mip install github:ultrabstrong/Corely.MicroPython@Corely.MicroPython-v1.0.0
+mpremote mip install github:ultrabstrong/Corely.Devices/micropython@Corely.MicroPython-v1.5.1
 ```
 
 This installs `corely` to the board's `/lib`, with `logging`, `aioble` and `aiohttp` from micropython-lib. The sensor drivers are optional:
 
 ```bash
-mpremote mip install github:ultrabstrong/Corely.MicroPython/sensors.json@Corely.MicroPython-v1.0.0
+mpremote mip install github:ultrabstrong/Corely.Devices/micropython/sensors.json@Corely.MicroPython-v1.5.1
 ```
 
-Each [release](https://github.com/ultrabstrong/Corely.MicroPython/releases) also carries the package precompiled to `.mpy` (MicroPython 1.23 or later) for copying to `/lib` by hand.
+Each [release](https://github.com/ultrabstrong/Corely.Devices/releases) also carries the package precompiled to `.mpy` (MicroPython 1.23 or later) for copying to `/lib` by hand.
 
 ## Getting Started
 Corely is built around one contract: an Action is anything that can be switched `on()` and `off()`. Buttons, connections and sleep cycles flip Actions, so an LED, a screen label or a radio are interchangeable wherever one is accepted. Everything runs on asyncio, and nothing blocks the event loop.
@@ -30,13 +30,13 @@ Corely is built around one contract: an Action is anything that can be switched 
 Corely relies only on `machine`, `network` and `aioble`, and is developed against a Raspberry Pi Pico 2 W. Measured there: an Ed25519 signature takes about 1.1 s, a verification about 1.1 s and expanding a key 0.8 s, so run `gc.collect()` after signing and before opening TLS. The stock `RPI_PICO2_W` MicroPython 1.27 build has no Bluetooth pairing, so its Bluetooth links are unencrypted.
 
 ## Documentation
-Details about each module can be found in the [documentation](https://github.com/ultrabstrong/Corely.MicroPython/blob/master/Docs/index.md).
+Details about each module can be found in the [documentation](https://github.com/ultrabstrong/Corely.Devices/blob/master/micropython/Docs/index.md).
 
 ## Repository
-[Corely.MicroPython](https://github.com/ultrabstrong/Corely.MicroPython)
+[Corely.MicroPython](https://github.com/ultrabstrong/Corely.Devices/tree/master/micropython)
 
 ## Contributing
-We welcome contributions! Please read our [contributing guidelines](https://github.com/ultrabstrong/Corely.MicroPython/blob/master/CONTRIBUTING.md) to get started.
+We welcome contributions! Please read our [contributing guidelines](https://github.com/ultrabstrong/Corely.Devices/blob/master/micropython/CONTRIBUTING.md) to get started.
 
 ## License
 This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.

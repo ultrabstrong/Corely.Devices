@@ -46,7 +46,7 @@ sampler = SensorSampler(sensors, recover_bus=lambda: recover_i2c(scl_pin=7, sda_
 Each class imports its driver when created, so `corely.sensors` costs nothing for boards a project does not use. The drivers are optional, installed with:
 
 ```bash
-mpremote mip install github:ultrabstrong/Corely.MicroPython/sensors.json@Corely.MicroPython-v1.0.0
+mpremote mip install github:ultrabstrong/Corely.Devices/micropython/sensors.json@Corely.MicroPython-v1.5.1
 ```
 
 ## Notes

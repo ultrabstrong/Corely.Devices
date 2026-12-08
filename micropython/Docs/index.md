@@ -65,7 +65,7 @@ Amber is what changes state, green is what it switches; the Action contract in b
 ## Quick Start
 
 ```bash
-mpremote mip install github:ultrabstrong/Corely.MicroPython@Corely.MicroPython-v1.0.0
+mpremote mip install github:ultrabstrong/Corely.Devices/micropython@Corely.MicroPython-v1.5.1
 ```
 
 ```python

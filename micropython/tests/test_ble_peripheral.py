@@ -268,6 +268,34 @@ class LineTests(unittest.IsolatedAsyncioTestCase):
 
 		self.assertEqual(self.lines, ['help'])
 
+
+class NoPauseTests(unittest.IsolatedAsyncioTestCase):
+	async def asyncSetUp(self):
+		aioble.reset()
+		self.lines = []
+		self.peripheral = BleUartPeripheral(name='PicoTest', on_line=self.lines.append, line_pause_ms=None)
+		self.connection = aioble.Connection()
+		aioble.next_connection = self.connection
+		self.task = asyncio.create_task(self.peripheral.run())
+		await asyncio.sleep_ms(30)
+
+	async def asyncTearDown(self):
+		self.task.cancel()
+
+	async def write(self, data):
+		self.peripheral._rx.client_writes(self.connection, data)
+		await asyncio.sleep_ms(20)
+
+	async def test_without_a_pause_only_a_newline_ends_a_line(self):
+		await self.write(b'half a li')
+		await asyncio.sleep_ms(250)
+		self.assertEqual(self.lines, [])
+
+		await self.write(b'ne\n')
+
+		self.assertEqual(self.lines, ['half a line'])
+
+
 class GuardIrqTests(unittest.TestCase):
 	def test_an_exception_in_the_handler_is_reported_not_raised(self):
 		import aioble.core as core

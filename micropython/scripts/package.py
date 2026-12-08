@@ -5,7 +5,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PACKAGE_JSON = os.path.join(ROOT, 'package.json')
-REPO = 'github:ultrabstrong/Corely.MicroPython'
+REPO = 'github:ultrabstrong/Corely.Devices/micropython'
 
 DEPS = [
 	['logging', 'latest'],
