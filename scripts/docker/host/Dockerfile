@@ -12,6 +12,7 @@ RUN apt-get update \
         cppcheck \
         git \
         libclang-rt-dev \
+        libmbedtls-dev \
         lld \
         llvm \
         ninja-build \

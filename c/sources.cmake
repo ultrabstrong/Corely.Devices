@@ -2,6 +2,7 @@ set(CORELY_CORE_COMPONENTS
     bytes
     fmt
     json
+    sign
     status
     time
 )
@@ -12,6 +13,7 @@ set(CORELY_CORE_FILES
     json/reader.c
     json/validate.c
     json/writer.c
+    sign/sign.c
     status/status.c
     time/time.c
 )
@@ -23,11 +25,19 @@ endforeach()
 
 set(CORELY_THIRD_PARTY_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/third_party/jsmn/jsmn.c"
+    "${CMAKE_CURRENT_LIST_DIR}/third_party/monocypher/monocypher.c"
+    "${CMAKE_CURRENT_LIST_DIR}/third_party/monocypher/monocypher-ed25519.c"
+)
+
+set(CORELY_HOST_PORT_SOURCES
+    "${CMAKE_CURRENT_LIST_DIR}/ports/host/sha256.c"
 )
 
 set(CORELY_CORE_INCLUDE_DIRS
     "${CMAKE_CURRENT_LIST_DIR}/include"
+    "${CMAKE_CURRENT_LIST_DIR}/port/include"
     "${CMAKE_CURRENT_LIST_DIR}/third_party/jsmn"
+    "${CMAKE_CURRENT_LIST_DIR}/third_party/monocypher"
 )
 
 set(CORELY_WARNINGS
@@ -46,5 +56,5 @@ set(CORELY_WARNINGS
 )
 
 function(corely_apply_warnings)
-    set_source_files_properties(${CORELY_CORE_SOURCES} PROPERTIES COMPILE_OPTIONS "${CORELY_WARNINGS}")
+    set_source_files_properties(${CORELY_CORE_SOURCES} ${CORELY_HOST_PORT_SOURCES} PROPERTIES COMPILE_OPTIONS "${CORELY_WARNINGS}")
 endfunction()

@@ -33,6 +33,13 @@ add_library(corely_core STATIC ${CORELY_CORE_SOURCES} ${CORELY_THIRD_PARTY_SOURC
 target_include_directories(corely_core PUBLIC ${CORELY_CORE_INCLUDE_DIRS})
 corely_apply_warnings()
 
+find_library(MBEDCRYPTO_LIBRARY NAMES tfpsacrypto mbedcrypto REQUIRED)
+find_path(MBEDTLS_INCLUDE_DIR mbedtls/sha256.h REQUIRED)
+
+add_library(corely_port_host STATIC ${CORELY_HOST_PORT_SOURCES})
+target_include_directories(corely_port_host PRIVATE ${MBEDTLS_INCLUDE_DIR})
+target_link_libraries(corely_port_host PUBLIC corely_core ${MBEDCRYPTO_LIBRARY})
+
 if(CORELY_TESTS)
     enable_testing()
     add_subdirectory(tests)
