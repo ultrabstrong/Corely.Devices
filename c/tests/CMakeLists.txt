@@ -8,6 +8,7 @@ foreach(component IN LISTS CORELY_CORE_COMPONENTS)
     target_compile_options(${target} PRIVATE ${CORELY_WARNINGS})
     add_test(NAME ${target} COMMAND ${target})
     set_tests_properties(${target} PROPERTIES
+        TIMEOUT 60
         ENVIRONMENT "LLVM_PROFILE_FILE=${CMAKE_BINARY_DIR}/profiles/${target}.profraw")
 endforeach()
 

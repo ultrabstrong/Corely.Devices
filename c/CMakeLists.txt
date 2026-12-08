@@ -38,6 +38,7 @@ find_path(MBEDTLS_INCLUDE_DIR mbedtls/sha256.h REQUIRED)
 
 add_library(corely_port_host STATIC ${CORELY_HOST_PORT_SOURCES})
 target_include_directories(corely_port_host PRIVATE ${MBEDTLS_INCLUDE_DIR})
+target_include_directories(corely_port_host PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/ports/host/include")
 target_link_libraries(corely_port_host PUBLIC corely_core ${MBEDCRYPTO_LIBRARY})
 
 if(CORELY_TESTS)

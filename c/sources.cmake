@@ -1,4 +1,5 @@
 set(CORELY_CORE_COMPONENTS
+    ao
     bytes
     fmt
     json
@@ -8,6 +9,7 @@ set(CORELY_CORE_COMPONENTS
 )
 
 set(CORELY_CORE_FILES
+    ao/ao.c
     bytes/bytes.c
     fmt/fmt.c
     json/reader.c
@@ -30,6 +32,7 @@ set(CORELY_THIRD_PARTY_SOURCES
 )
 
 set(CORELY_HOST_PORT_SOURCES
+    "${CMAKE_CURRENT_LIST_DIR}/ports/host/os.c"
     "${CMAKE_CURRENT_LIST_DIR}/ports/host/sha256.c"
 )
 
