@@ -39,7 +39,7 @@ sampler = SensorSampler(sensors, recover_bus=lambda: recover_i2c(scl_pin=7, sda_
 - **`validate()`** rejects impossible values: a reading on the BME280 driver's clamps, infrared above full spectrum, a saturated SGP40 signal.
 - **`stuck_after`** flags a reading unchanged for a minute (BME280, SGP40).
 - **After 3 failures in a row** the sampler reopens that sensor.
-- **When every sensor is failing** it calls `recover_bus`, typically `recover_i2c()`: the I2C spec's nine clock recovery. Re-create the `machine.I2C` afterwards.
+- **When every sensor is failing** it calls `recover_bus`, typically `recover_i2c()`: the I2C spec's nine clock recovery. Re-create the `machine.I2C` afterwards. It keeps recovering every `reopen_after` reads and logs twice per incident: when the bus first goes dead, and when a sensor answers again.
 
 ## Drivers
 

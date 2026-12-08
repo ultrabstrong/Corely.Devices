@@ -472,6 +472,22 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
 		self.assertEqual(sampler.bus_recoveries, 1)
 		self.assertEqual((a.reopens, b.reopens), (1, 1))
 
+	async def test_logs_a_dead_bus_once_and_once_more_when_it_answers(self):
+		a, b = FixedSensor("a", {'x': 1}), FixedSensor("b", {'y': 2})
+		sampler, recoveries = self.make(a, b)
+		a.fail = b.fail = True
+		with self.assertLogs("corely.sensors", level="WARNING") as logged:
+			for _ in range(30):
+				await sampler.sample()
+			a.fail = b.fail = False
+			await sampler.sample()
+		bus = [line for line in logged.output if "I2C bus" in line]
+		self.assertEqual(len(recoveries), 10)
+		self.assertEqual(bus, [
+			"WARNING:corely.sensors:Every sensor failing: recovering the I2C bus until one answers",
+			"WARNING:corely.sensors:I2C bus answering again after 10 recoveries",
+		])
+
 	async def test_without_a_bus_recovery_still_reopens(self):
 		a = FixedSensor("a", {'x': 1})
 		sampler = SensorSampler([a], reopen_after=3)

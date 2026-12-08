@@ -296,6 +296,7 @@ class SensorSampler:
 		self.readings = {}
 		self.bus_recoveries = 0
 		self._all_failing = 0
+		self._recovering = 0
 		self._sampled = asyncio.Event()
 
 	async def sample(self):
@@ -315,14 +316,20 @@ class SensorSampler:
 		every = self.reopen_after
 		all_failing = bool(self.sensors) and all(s.consecutive_failures for s in self.sensors)
 		self._all_failing = self._all_failing + 1 if all_failing else 0
+		if not all_failing and self._recovering:
+			log.warning("I2C bus answering again after %d recoveries", self._recovering)
+			self._recovering = 0
 
 		if self.recover_bus and self._all_failing and self._all_failing % every == 0:
-			log.warning("Every sensor failing: recovering the I2C bus")
+			if not self._recovering:
+				log.warning("Every sensor failing: recovering the I2C bus until one answers")
+			self._recovering += 1
 			try:
 				self.recover_bus()
 				self.bus_recoveries += 1
 			except Exception as e:
-				log.warning("I2C bus recovery failed: %s", e)
+				if self._recovering == 1:
+					log.warning("I2C bus recovery failed: %s", e)
 			for sensor in self.sensors:
 				self._reopen(sensor)
 			return
