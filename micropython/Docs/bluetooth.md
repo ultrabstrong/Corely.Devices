@@ -22,7 +22,7 @@ peripheral = BleUartPeripheral(
 asyncio.create_task(peripheral.run())
 ```
 
-`on_write` receives each write's bytes as they arrive; `on_line` receives text lines without their endings. A line ends at a newline or a pause (`line_pause_ms`), because terminal apps differ on sending one. A pause never cuts a line while writes are still waiting to be read. A protocol whose lines always end in a newline passes `line_pause_ms=None`, so a slow line is never cut in two.
+`on_write` receives each write's bytes as they arrive; `on_line` receives text lines without their endings. A line ends at a newline or a pause (`line_pause_ms`), because terminal apps differ on sending one. A pause never cuts a line while writes are still waiting to be read. A protocol whose lines always end in a newline passes `line_pause_ms=None`, so a slow line is never cut in two. A line longer than `max_line_bytes` (1024 by default) is cut to that length and still ends at its newline or pause; the bytes past the limit are dropped as they arrive, so a peer that never ends a line cannot use up the board's memory.
 
 `send()` returns `False` when nothing is connected, or when the reply would take more than 16 KB of queue, which ends the connection instead.
 

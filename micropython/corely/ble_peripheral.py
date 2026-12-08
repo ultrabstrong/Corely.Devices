@@ -18,18 +18,20 @@ MAX_CHUNK = 244
 INDICATE_TIMEOUT_MS = 2000
 MAX_QUEUED_BYTES = 16384
 STALLS_BEFORE_STUCK = 2
+MAX_LINE_BYTES = 1024
 
 
 class BleUartPeripheral:
 	def __init__(self, name, on_write=None, on_line=None, advertising_action=None,
 				 connected_action=None, rx_size=128, line_pause_ms=150, on_stuck=None,
-				 indicate_timeout_ms=INDICATE_TIMEOUT_MS, debug=False):
+				 indicate_timeout_ms=INDICATE_TIMEOUT_MS, max_line_bytes=MAX_LINE_BYTES, debug=False):
 		self.name = name
 		self.on_write = on_write
 		self.on_line = on_line
 		self.advertising_action = advertising_action
 		self.connected_action = connected_action
 		self.line_pause_ms = line_pause_ms
+		self.max_line_bytes = max_line_bytes
 		self.on_stuck = on_stuck
 		self.indicate_timeout_ms = indicate_timeout_ms
 		self.debug = debug
@@ -42,6 +44,7 @@ class BleUartPeripheral:
 
 		self._connection = None
 		self._pending = b""
+		self._overflowed = False
 		self._last_write_ms = 0
 		self._outgoing = []
 		self._queued = 0
@@ -125,6 +128,7 @@ class BleUartPeripheral:
 
 	def _fresh(self):
 		self._pending = b""
+		self._overflowed = False
 		self._outgoing = []
 		self._queued = 0
 		self._ready = asyncio.Event()
@@ -175,19 +179,33 @@ class BleUartPeripheral:
 				self._take(data)
 
 	def _take(self, data):
-		self._pending += data
 		self._last_write_ms = time.ticks_ms()
-		while True:
-			ends = [i for i in (self._pending.find(b"\n"), self._pending.find(b"\r")) if i >= 0]
-			if not ends:
+		if self._overflowed:
+			end = _line_end(data)
+			if end < 0:
 				return
-			end = min(ends)
+			self._end_pending()
+			data = data[end + 1:]
+		self._pending += data
+		while True:
+			end = _line_end(self._pending)
+			if end < 0:
+				break
 			line, self._pending = self._pending[:end], self._pending[end + 1:]
 			if line:
 				self._emit(line)
+		if len(self._pending) > self.max_line_bytes:
+			self._pending = self._pending[:self.max_line_bytes]
+			self._overflowed = True
+
+	def _end_pending(self):
+		line, self._pending = self._pending, b""
+		self._overflowed = False
+		if line:
+			self._emit(line)
 
 	def _emit(self, line):
-		self.on_line(line.decode("utf-8", "ignore"))
+		self.on_line(line[:self.max_line_bytes].decode("utf-8", "ignore"))
 
 	async def _pause_loop(self):
 		while True:
@@ -195,8 +213,12 @@ class BleUartPeripheral:
 			if _capture_queue():
 				continue
 			if self._pending and time.ticks_diff(time.ticks_ms(), self._last_write_ms) >= self.line_pause_ms:
-				line, self._pending = self._pending, b""
-				self._emit(line)
+				self._end_pending()
+
+
+def _line_end(data):
+	ends = [i for i in (data.find(b"\n"), data.find(b"\r")) if i >= 0]
+	return min(ends) if ends else -1
 
 
 def _capture_queue():

@@ -296,6 +296,85 @@ class NoPauseTests(unittest.IsolatedAsyncioTestCase):
 		self.assertEqual(self.lines, ['half a line'])
 
 
+class LongLineTests(unittest.IsolatedAsyncioTestCase):
+	async def asyncSetUp(self):
+		aioble.reset()
+		self.lines = []
+		self.peripheral = BleUartPeripheral(
+			name='PicoTest', on_line=self.lines.append, line_pause_ms=None, max_line_bytes=8)
+		self.connection = aioble.Connection()
+		aioble.next_connection = self.connection
+		self.task = asyncio.create_task(self.peripheral.run())
+		await asyncio.sleep_ms(30)
+
+	async def asyncTearDown(self):
+		self.task.cancel()
+
+	async def write(self, data):
+		self.peripheral._rx.client_writes(self.connection, data)
+		await asyncio.sleep_ms(20)
+
+	async def test_a_line_past_the_limit_is_cut_and_ends_at_its_newline(self):
+		await self.write(b'0123456')
+		await self.write(b'789abc')
+		await self.write(b'defgh')
+		self.assertEqual(self.lines, [])
+		self.assertEqual(len(self.peripheral._pending), 8)
+
+		await self.write(b'ij\nnext\n')
+
+		self.assertEqual(self.lines, ['01234567', 'next'])
+
+	async def test_a_long_line_in_one_write_is_cut(self):
+		await self.write(b'0123456789\nok\n')
+
+		self.assertEqual(self.lines, ['01234567', 'ok'])
+
+	async def test_a_line_at_the_limit_is_whole(self):
+		await self.write(b'0123')
+		await self.write(b'4567\n')
+
+		self.assertEqual(self.lines, ['01234567'])
+
+	async def test_writes_that_never_end_a_line_hold_no_more_than_the_limit(self):
+		for _ in range(50):
+			await self.write(b'xxxxxxxxxx')
+
+		self.assertEqual(len(self.peripheral._pending), 8)
+		self.assertEqual(self.lines, [])
+
+	async def test_a_new_connection_forgets_a_cut_line(self):
+		await self.write(b'0123456789')
+		self.peripheral._fresh()
+
+		await self.write(b'ok\n')
+
+		self.assertEqual(self.lines, ['ok'])
+
+
+class LongLinePauseTests(unittest.IsolatedAsyncioTestCase):
+	async def asyncSetUp(self):
+		aioble.reset()
+		self.lines = []
+		self.peripheral = BleUartPeripheral(
+			name='PicoTest', on_line=self.lines.append, line_pause_ms=60, max_line_bytes=8)
+		self.connection = aioble.Connection()
+		aioble.next_connection = self.connection
+		self.task = asyncio.create_task(self.peripheral.run())
+		await asyncio.sleep_ms(30)
+
+	async def asyncTearDown(self):
+		self.task.cancel()
+
+	async def test_a_pause_ends_a_cut_line(self):
+		self.peripheral._rx.client_writes(self.connection, b'0123456789')
+		await asyncio.sleep_ms(200)
+		self.peripheral._rx.client_writes(self.connection, b'ok\n')
+		await asyncio.sleep_ms(20)
+
+		self.assertEqual(self.lines, ['01234567', 'ok'])
+
+
 class GuardIrqTests(unittest.TestCase):
 	def test_an_exception_in_the_handler_is_reported_not_raised(self):
 		import aioble.core as core
