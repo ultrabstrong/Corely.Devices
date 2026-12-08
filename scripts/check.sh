@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 build=c/build/host
-mapfile -t ours < <(find c/include c/src c/port c/tests -name '*.[ch]' | sort)
+mapfile -t ours < <(find c/include c/src c/tests -name '*.[ch]' | sort)
 mapfile -t core < <(find c/src -name '*.c' | sort)
 
 echo "== layout"
@@ -26,7 +26,7 @@ clang-tidy --quiet -p "$build" "${core[@]}"
 
 echo "== cppcheck"
 cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --std=c11 \
-    -I c/include -I c/port/include --quiet c/src
+    -I c/include --quiet c/src
 
 echo "== tests"
 ctest --test-dir "$build" --output-on-failure
