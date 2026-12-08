@@ -8,18 +8,24 @@ advertise_calls = []
 
 def reset():
 	global next_connection
+	from aioble.server import BaseCharacteristic
+	BaseCharacteristic._capture_queue.clear()
 	registered_services.clear()
 	advertise_calls.clear()
 	next_connection = None
 
 
 class Characteristic:
-	def __init__(self, service, uuid, read=False, write=False, notify=False, capture=False):
+	def __init__(self, service, uuid, read=False, write=False, notify=False, indicate=False, capture=False):
 		self.service = service
 		self.uuid = uuid
 		self.can_read = read
 		self.can_write = write
 		self.can_notify = notify
+		self.can_indicate = indicate
+		self.indicated = []
+		self.indicate_fails = 0
+		self.indicate_hangs = False
 		self.capture = capture
 		self.written_values = []
 		self.local_value = None
@@ -31,6 +37,20 @@ class Characteristic:
 		self.local_value = data
 		self.notified = send_update
 		self.written_values.append(data)
+
+	async def indicate(self, connection, data=None, timeout_ms=1000):
+		if not self.can_indicate:
+			raise ValueError("Not supported")
+		if not connection.is_connected():
+			raise ValueError("Not connected")
+		if self.indicate_hangs:
+			await asyncio.sleep_ms(timeout_ms)
+			raise asyncio.TimeoutError()
+		if self.indicate_fails:
+			self.indicate_fails -= 1
+			raise asyncio.TimeoutError()
+		await asyncio.sleep(0)
+		self.indicated.append(bytes(data))
 
 	async def written(self):
 		while not self._incoming:

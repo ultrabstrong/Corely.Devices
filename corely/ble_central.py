@@ -3,6 +3,8 @@ import aioble
 
 from corely.ble_uart import UART_SERVICE_UUID, UART_RX_UUID, UART_TX_UUID
 
+_PROP_INDICATE = 0x20
+
 
 class BleUartCentral:
 	def __init__(self, on_notify=None, scanning_action=None,
@@ -85,12 +87,13 @@ class BleUartCentral:
 			try:
 				if not await self._discover(connection):
 					return True
-				await self._tx.subscribe(notify=True)
+				indicated = bool(getattr(self._tx, "properties", 0) & _PROP_INDICATE)
+				await self._tx.subscribe(notify=not indicated, indicate=indicated)
 				if self.debug:
 					print("BLE Central: Subscribed, waiting for notifications")
 
 				while connection.is_connected():
-					data = await self._tx.notified()
+					data = await (self._tx.indicated() if indicated else self._tx.notified())
 					if self.debug:
 						print(f"BLE Central: Notification ({len(data)} bytes)")
 					if self.on_notify:
