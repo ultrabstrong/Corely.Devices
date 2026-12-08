@@ -24,7 +24,7 @@ One tag releases one package, `<PackageId>-v<Version>`, and the tag's version mu
 
 ## The C code
 
-`./scripts/check.ps1` runs every check in the `scripts/docker/host` image; CI runs the same script. Run it before committing C.
+`./scripts/check.ps1` runs every check in the `scripts/docker/host` image; CI runs the same script. `./scripts/check_ports.ps1` builds the core with ESP-IDF and the Pico SDK. Run both before committing C.
 
 **Layers.** `scripts/check_layers.py` enforces them.
 - The core (`c/src`, `c/include`, `c/port/include`, `devicelink/c`) includes only `stdint.h`, `stdbool.h`, `stddef.h`, `string.h` (the `mem` functions only), `limits.h`, `corely/` headers and vendored third party headers. `c/src/fmt/fmt.c` alone may also include `stdio.h` and `stdarg.h`, for `vsnprintf`.

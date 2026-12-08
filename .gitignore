@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 .vscode/
 .claude/settings.local.json
+c/ports/esp_idf/build_check/sdkconfig
+c/ports/esp_idf/build_check/sdkconfig.old
+c/ports/esp_idf/build_check/dependencies.lock

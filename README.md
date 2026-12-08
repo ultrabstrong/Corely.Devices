@@ -35,6 +35,8 @@ The .NET package is `Corely.DeviceLink` on nuget.org.
 
 It runs every check in a Docker image (`scripts/docker/host`): layout, include layers, banned functions, the build with AddressSanitizer and UndefinedBehaviorSanitizer, clang-tidy, cppcheck, the tests, line coverage of at least 90%, every public function tested, and the fuzz targets.
 
+`./scripts/check_ports.ps1` builds the core for the ESP32-C3 with ESP-IDF v6.1.1 and for the Pico 2 W with pico-sdk 2.3.1, every warning an error.
+
 ## History
 
 Corely.MicroPython and Corely.DeviceLink lived in their own repositories until they moved here with their history; those repositories are archived and point here.
