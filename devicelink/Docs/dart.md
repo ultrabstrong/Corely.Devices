@@ -6,8 +6,8 @@ The app side, `corely_device_link`, with no dependencies of its own. It is a git
 dependencies:
   corely_device_link:
     git:
-      url: https://github.com/ultrabstrong/Corely.DeviceLink.git
-      path: dart
+      url: https://github.com/ultrabstrong/Corely.Devices.git
+      path: devicelink/dart
       ref: Corely.DeviceLink.Dart-v<version>
 ```
 

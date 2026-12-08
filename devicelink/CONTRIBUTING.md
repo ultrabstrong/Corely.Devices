@@ -31,7 +31,7 @@ We welcome contributions to the Corely library! Here are some guidelines to help
 
 ## Reporting Issues
 
-If you find a bug or have a feature request, please open an issue on the [GitHub Issues](https://github.com/ultrabstrong/Corely.DeviceLink/issues) page.
+If you find a bug or have a feature request, please open an issue on the [GitHub Issues](https://github.com/ultrabstrong/Corely.Devices/issues) page.
 
 ## Coding Standards
 

@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -14,8 +15,15 @@ def pins():
 		return json.load(f)
 
 
+def origin(target):
+	return subprocess.run(['git', '-C', target, 'remote', 'get-url', 'origin'],
+		capture_output=True, text=True).stdout.strip()
+
+
 def fetch(name, repository, tag, folder=DEPS):
 	target = os.path.join(folder, name)
+	if os.path.isdir(os.path.join(target, '.git')) and origin(target) != repository:
+		shutil.rmtree(target)
 	if os.path.isdir(os.path.join(target, '.git')):
 		current = subprocess.run(['git', '-C', target, 'describe', '--tags', '--exact-match'],
 			capture_output=True, text=True).stdout.strip()
@@ -33,7 +41,7 @@ def main():
 	parser = argparse.ArgumentParser(description="Fetch the pinned MicroPython dependencies into .deps for the tests.")
 	parser.parse_args()
 	for pin in pins():
-		print(fetch(pin['name'], pin['repository'], pin['tag']))
+		print(os.path.join(fetch(pin['name'], pin['repository'], pin['tag']), pin['path']))
 
 
 if __name__ == '__main__':

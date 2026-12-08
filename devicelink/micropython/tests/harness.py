@@ -8,7 +8,9 @@ TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
 PACKAGE_DIR = os.path.dirname(TESTS_DIR)
 ROOT_DIR = os.path.dirname(PACKAGE_DIR)
 CASES = os.path.join(ROOT_DIR, "conformance", "cases.json")
-CORELY_DIR = os.environ.get("CORELY_MICROPYTHON") or os.path.join(ROOT_DIR, ".deps", "Corely.MicroPython")
+with open(os.path.join(PACKAGE_DIR, "deps.json")) as pins:
+	CORELY_PIN = next(pin for pin in json.load(pins) if pin["name"] == "Corely.MicroPython")
+CORELY_DIR = os.environ.get("CORELY_MICROPYTHON") or os.path.join(ROOT_DIR, ".deps", CORELY_PIN["name"], CORELY_PIN["path"])
 
 if not os.path.isdir(os.path.join(CORELY_DIR, "corely")):
 	raise SystemExit("Corely.MicroPython is missing at " + CORELY_DIR + ": run python scripts/deps.py")

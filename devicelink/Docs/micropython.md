@@ -3,7 +3,7 @@
 The device side, `devicelink`, built on Corely.MicroPython (`corely.signature` for Ed25519, `corely.update` for signed releases, `corely.ble_peripheral` for Bluetooth).
 
 ```
-mpremote mip install github:ultrabstrong/Corely.DeviceLink/micropython@Corely.DeviceLink.MicroPython-v<version>
+mpremote mip install github:ultrabstrong/Corely.Devices/devicelink/micropython@Corely.DeviceLink.MicroPython-v<version>
 ```
 
 | Module | Holds |

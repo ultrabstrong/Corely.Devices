@@ -19,7 +19,6 @@ SETUP_CONNECTED_IDLE_MS = 3 * 60 * 1000
 SETUP_MAX_MS = 10 * 60 * 1000
 IDLE_CHECK_MS = 1000
 RX_MAX_BYTES = 512
-LINE_PAUSE_MS = 1000
 LOCKED_CONNECTION_MS = 30 * 1000
 LINK_VERSION = 2
 URL_HOST_REFUSED = ("?", "#", "@", "\\")
@@ -323,7 +322,7 @@ class SetupMode:
 		if self.peripheral is None:
 			from corely.ble_peripheral import BleUartPeripheral
 			self.peripheral = BleUartPeripheral(
-				self.name, on_line=self.line, rx_size=RX_MAX_BYTES, line_pause_ms=LINE_PAUSE_MS,
+				self.name, on_line=self.line, rx_size=RX_MAX_BYTES, line_pause_ms=None, max_line_bytes=RX_MAX_BYTES,
 				advertising_action=self.advertising_action, on_stuck=self.on_stuck,
 				connected_action=_ConnectionWatch(self.connected_action, self.connection_ended, self.connection_started))
 		task = asyncio.create_task(self.peripheral.run())

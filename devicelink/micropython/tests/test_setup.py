@@ -6,7 +6,7 @@ import unittest
 
 import harness
 
-from devicelink.setup import (LINE_PAUSE_MS, NEARBY_PASS_LONGEST_S, RX_MAX_BYTES, SETUP_CONNECTED_IDLE_MS, SETUP_IDLE_MS, SETUP_MAX_MS, SetupMode,
+from devicelink.setup import (NEARBY_PASS_LONGEST_S, RX_MAX_BYTES, SETUP_CONNECTED_IDLE_MS, SETUP_IDLE_MS, SETUP_MAX_MS, SetupMode,
 	SetupProtocol, check_nearby_pass, nearby_message, reply, request_id, strongest_networks)
 
 
@@ -258,7 +258,6 @@ class NearbyPassTests(unittest.TestCase):
 		line = json.dumps({"op": "nearby", "pass": given}) + "\n"
 		self.assertGreater(len(line), 200)
 		self.assertLessEqual(len(line.encode()), RX_MAX_BYTES)
-		self.assertGreaterEqual(LINE_PAUSE_MS, 1000)
 
 	def test_check_nearby_pass_takes_the_conformance_pass_and_ignores_mac_case(self):
 		case = self.case
@@ -399,6 +398,27 @@ class SetupModeTests(unittest.TestCase):
 		self.assertFalse(protocol.locked)
 		mode.connection_ended()
 		self.assertFalse(protocol.locked)
+
+	def test_run_builds_a_peripheral_that_ends_lines_only_at_a_newline_and_cuts_long_ones(self):
+		import corely.ble_peripheral
+		built = []
+
+		class RecordingPeripheral(FakePeripheral):
+			def __init__(self, name, **options):
+				super().__init__()
+				built.append(options)
+
+		real = corely.ble_peripheral.BleUartPeripheral
+		corely.ble_peripheral.BleUartPeripheral = RecordingPeripheral
+		try:
+			mode = SetupMode("Device 00a7", SetupProtocol({"mac": "m"}, []))
+			asyncio.run(mode.run(idle_ms=20, max_ms=50))
+		finally:
+			corely.ble_peripheral.BleUartPeripheral = real
+
+		self.assertIsNone(built[0]["line_pause_ms"])
+		self.assertEqual(built[0]["rx_size"], RX_MAX_BYTES)
+		self.assertEqual(built[0]["max_line_bytes"], RX_MAX_BYTES)
 
 	def test_connection_started_forgets_the_last_request(self):
 		protocol = SetupProtocol({"mac": "m"}, [])

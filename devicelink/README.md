@@ -5,7 +5,7 @@ The device link: how a small device, the API it reports to and the phone app tha
 | Package | For | Install |
 |---------|-----|---------|
 | `Corely.DeviceLink` | the API (.NET, on Corely.Security) | `dotnet add package Corely.DeviceLink` |
-| `Corely.DeviceLink.MicroPython` | the device (MicroPython, on Corely.MicroPython) | `mpremote mip install github:ultrabstrong/Corely.DeviceLink/micropython@Corely.DeviceLink.MicroPython-v<version>` |
+| `Corely.DeviceLink.MicroPython` | the device (MicroPython, on Corely.MicroPython) | `mpremote mip install github:ultrabstrong/Corely.Devices/devicelink/micropython@Corely.DeviceLink.MicroPython-v<version>` |
 | `Corely.DeviceLink.Dart` | the app (Dart) | a git dependency on `dart/` at tag `Corely.DeviceLink.Dart-v<version>` |
 
 ## Highlights

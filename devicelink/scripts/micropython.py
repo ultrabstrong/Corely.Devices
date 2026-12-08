@@ -14,7 +14,7 @@ PACKAGE_JSON = os.path.join(PACKAGE_DIR, 'package.json')
 DEPS_JSON = os.path.join(PACKAGE_DIR, 'deps.json')
 DIST = os.path.join(ROOT, 'dist')
 PACKAGE_ID = 'Corely.DeviceLink.MicroPython'
-REPOSITORY = 'github:ultrabstrong/Corely.DeviceLink'
+REPOSITORY = 'github:ultrabstrong/Corely.Devices/devicelink'
 
 
 def version():
@@ -26,10 +26,15 @@ def sources():
 	return sorted(name for name in os.listdir(SOURCE_DIR) if name.endswith('.py'))
 
 
+def mip_source(pin):
+	owner_and_name = pin['repository'].removeprefix('https://github.com/').removesuffix('.git')
+	return 'github:' + owner_and_name + '/' + pin['path']
+
+
 def expected_package(current_version):
 	with open(DEPS_JSON) as f:
 		pins = json.load(f)
-	deps = [['github:ultrabstrong/' + pin['name'], pin['tag']] for pin in pins]
+	deps = [[mip_source(pin), pin['tag']] for pin in pins]
 	urls = [['devicelink/' + name, REPOSITORY + '/micropython/devicelink/' + name] for name in sources()]
 	return {'urls': urls, 'deps': deps, 'version': current_version}
 

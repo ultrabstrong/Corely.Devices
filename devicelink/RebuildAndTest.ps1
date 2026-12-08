@@ -15,50 +15,54 @@ function Wait-FreeMemory([double]$MinimumGB = 2) {
 
 $failed = @()
 
-dotnet tool restore
-dotnet csharpier format .
-dotnet clean Corely.DeviceLink.slnx --verbosity minimal -m:1
-dotnet build Corely.DeviceLink.slnx --verbosity minimal -m:1
-if ($LASTEXITCODE -ne 0) { $failed += 'build' }
-dotnet build-server shutdown | Out-Null
-
-$projects = dotnet sln Corely.DeviceLink.slnx list | Where-Object { $_ -match 'Tests\.csproj$' }
-foreach ($project in $projects) {
-    Wait-FreeMemory
-    dotnet test --project $project --no-build --coverage --ignore-exit-code 8
-    if ($LASTEXITCODE -ne 0) { $failed += $project }
-}
-
-python (Join-Path $root 'scripts/deps.py')
-Push-Location (Join-Path $root 'micropython/tests')
+Push-Location $root
 try {
-    python -m unittest discover -s . -t .
-    if ($LASTEXITCODE -ne 0) { $failed += 'micropython' }
-}
-finally { Pop-Location }
-python (Join-Path $root 'scripts/micropython.py') check
-if ($LASTEXITCODE -ne 0) { $failed += 'mpy-cross' }
-python (Join-Path $root 'scripts/micropython.py') package-check
-if ($LASTEXITCODE -ne 0) { $failed += 'package.json' }
+    dotnet tool restore
+    dotnet csharpier format .
+    dotnet clean Corely.DeviceLink.slnx --verbosity minimal -m:1
+    dotnet build Corely.DeviceLink.slnx --verbosity minimal -m:1
+    if ($LASTEXITCODE -ne 0) { $failed += 'build' }
+    dotnet build-server shutdown | Out-Null
 
-if (Get-Command dart -ErrorAction SilentlyContinue) {
-    Push-Location (Join-Path $root 'dart')
+    $projects = dotnet sln Corely.DeviceLink.slnx list | Where-Object { $_ -match 'Tests\.csproj$' }
+    foreach ($project in $projects) {
+        Wait-FreeMemory
+        dotnet test --project $project --no-build --coverage --ignore-exit-code 8
+        if ($LASTEXITCODE -ne 0) { $failed += $project }
+    }
+
+    python (Join-Path $root 'scripts/deps.py')
+    Push-Location (Join-Path $root 'micropython/tests')
     try {
-        dart pub get
-        dart analyze --fatal-infos
-        if ($LASTEXITCODE -ne 0) { $failed += 'dart analyze' }
-        dart test
-        if ($LASTEXITCODE -ne 0) { $failed += 'dart test' }
+        python -m unittest discover -s . -t .
+        if ($LASTEXITCODE -ne 0) { $failed += 'micropython' }
     }
     finally { Pop-Location }
-}
-else {
-    Write-Warning 'dart is not on PATH: the Dart package was not tested'
-    $failed += 'dart (not found)'
-}
+    python (Join-Path $root 'scripts/micropython.py') check
+    if ($LASTEXITCODE -ne 0) { $failed += 'mpy-cross' }
+    python (Join-Path $root 'scripts/micropython.py') package-check
+    if ($LASTEXITCODE -ne 0) { $failed += 'package.json' }
 
-python (Join-Path $root '../scripts/no_comments.py') devicelink
-if ($LASTEXITCODE -ne 0) { $failed += 'no comments' }
+    if (Get-Command dart -ErrorAction SilentlyContinue) {
+        Push-Location (Join-Path $root 'dart')
+        try {
+            dart pub get
+            dart analyze --fatal-infos
+            if ($LASTEXITCODE -ne 0) { $failed += 'dart analyze' }
+            dart test
+            if ($LASTEXITCODE -ne 0) { $failed += 'dart test' }
+        }
+        finally { Pop-Location }
+    }
+    else {
+        Write-Warning 'dart is not on PATH: the Dart package was not tested'
+        $failed += 'dart (not found)'
+    }
+
+    python (Join-Path $root '../scripts/no_comments.py') devicelink
+    if ($LASTEXITCODE -ne 0) { $failed += 'no comments' }
+}
+finally { Pop-Location }
 
 if ($failed) {
     Write-Host "Failed: $($failed -join ', ')" -ForegroundColor Red
