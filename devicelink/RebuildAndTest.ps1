@@ -57,7 +57,7 @@ else {
     $failed += 'dart (not found)'
 }
 
-python (Join-Path $root 'scripts/no_comments.py')
+python (Join-Path $root '../scripts/no_comments.py') devicelink
 if ($LASTEXITCODE -ne 0) { $failed += 'no comments' }
 
 if ($failed) {

@@ -1,9 +1,13 @@
-name: Release
+name: Corely.MicroPython release
 
 on:
   push:
     tags:
       - "Corely.MicroPython-v*"
+
+defaults:
+  run:
+    working-directory: micropython
 
 jobs:
   release:
@@ -27,7 +31,7 @@ jobs:
         run: pip install "mpy-cross==1.27.0.post2"
 
       - name: Test
-        working-directory: tests
+        working-directory: micropython/tests
         run: python -m unittest discover -s . -t .
 
       - name: package.json lists every module
@@ -43,9 +47,9 @@ jobs:
           gh release create "$GITHUB_REF_NAME" dist/*
           --title "Corely.MicroPython ${{ steps.package.outputs.version }}"
           --generate-notes
-          --notes "Install on a board: \`mpremote mip install github:ultrabstrong/Corely.MicroPython@$GITHUB_REF_NAME\`"
+          --notes "Install on a board: \`mpremote mip install github:ultrabstrong/Corely.Devices/micropython@$GITHUB_REF_NAME\`"
 
       - uses: actions/upload-artifact@v7
         with:
           name: packages
-          path: dist/*
+          path: micropython/dist/*

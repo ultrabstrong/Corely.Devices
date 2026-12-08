@@ -3,11 +3,30 @@ set -euo pipefail
 
 PACKAGE_ID="Corely.MicroPython"
 
+prefix="$(git rev-parse --show-prefix)"
+
+at_tag() {
+  if git cat-file -e "$1:$prefix$2" 2>/dev/null; then
+    echo "$1:$prefix$2"
+  else
+    echo "$1:$2"
+  fi
+}
+
+changed_since() {
+  local path
+  for path in "${@:2}"; do
+    git cat-file -e "$(at_tag "$1" "$path")" 2>/dev/null || return 0
+    git diff --quiet "$(at_tag "$1" "$path")" "HEAD:$prefix$path" -- || return 0
+  done
+  return 1
+}
+
 read_version() {
   if [ -z "$1" ]; then
     python -c 'import json; print(json.load(open("package.json"))["version"])'
   else
-    git show "$1:package.json" 2>/dev/null | python -c 'import json, sys; print(json.load(sys.stdin)["version"])'
+    git show "$(at_tag "$1" package.json)" 2>/dev/null | python -c 'import json, sys; print(json.load(sys.stdin)["version"])'
   fi
 }
 
@@ -17,7 +36,7 @@ if [ -z "$tag" ]; then
   exit 0
 fi
 
-if git diff --quiet "$tag" HEAD -- corely package.json sensors.json; then
+if ! changed_since "$tag" corely package.json sensors.json; then
   echo "  $PACKAGE_ID: unchanged since $tag"
   exit 0
 fi

@@ -35,15 +35,15 @@ git tag Corely.DeviceLink-v1.0.0 <sha>
 git push origin Corely.DeviceLink-v1.0.0
 ```
 
-- `release.yml` fails unless the tag names one of them and its version equals the package's, then tests and publishes that one. A version already on nuget.org fails the push rather than being skipped.
+- `devicelink-release.yml` (in the repository's `.github/workflows/`) fails unless the tag names one of them and its version equals the package's, then tests and publishes that one. A version already on nuget.org fails the push rather than being skipped.
 - Tags are pushed only with the owner's say-so, one at a time, each release run finished before the next.
 - Before tagging, `Plans/InProgress/` is empty: a plan there is finished or moved back to `Plans/New/` first.
 - `scripts/check-package-versions.sh` runs in CI and reports any package changed since its own last tag without a version bump. It never fails the build.
-- The nuget.org Trusted Publishing policy is bound to this repository and `release.yml`; renaming the file breaks publishing until the policy is updated.
+- The nuget.org Trusted Publishing policy is bound to Corely.Devices and `devicelink-release.yml`; renaming the file breaks publishing until the policy is updated.
 
 ## Conventions
 
-- No comments, anywhere, in any language (`.claude/rules/no-comments.md`); `scripts/no_comments.py` finds any and CI runs it.
+- No comments, anywhere, in any language (the repository's `.claude/rules/no-comments.md`); the repository's `scripts/no_comments.py` finds any and CI runs it.
 - No dashes as punctuation in anything written.
 - Every public function has a test (the MicroPython coverage test enforces it there).
 - The MicroPython code follows Corely.MicroPython's device rules: asyncio, nothing blocks the loop, no CPython only methods (`int.bit_length`, `bytes.hex`, `bytes.fromhex`), long lived objects made before heavy work.

@@ -1,0 +1,44 @@
+# Corely.Devices
+
+Reusable code for small connected devices: the C libraries and their platform ports, Corely.MicroPython, and the device link protocol with every implementation of it.
+
+| Folder | Package | What it is |
+|---|---|---|
+| `c/` | `Corely.Devices.C` | portable C components (status, bytes, formatting, time, and more to come), the port interfaces, and ports for ESP-IDF, the Pico SDK and the host |
+| `micropython/` | `Corely.MicroPython` | asyncio building blocks for MicroPython devices |
+| `devicelink/` | `Corely.DeviceLink`, `.MicroPython`, `.Dart` | the device link protocol: spec, conformance cases, and the .NET, MicroPython and Dart implementations |
+
+Each package keeps its own version and releases from its own tag, `<PackageId>-v<Version>`.
+
+## Install
+
+```bash
+mpremote mip install github:ultrabstrong/Corely.Devices/micropython@Corely.MicroPython-v1.5.1
+mpremote mip install github:ultrabstrong/Corely.Devices/devicelink/micropython@Corely.DeviceLink.MicroPython-v<version>
+```
+
+```yaml
+corely_device_link:
+  git:
+    url: https://github.com/ultrabstrong/Corely.Devices.git
+    path: devicelink/dart
+    ref: Corely.DeviceLink.Dart-v<version>
+```
+
+The .NET package is `Corely.DeviceLink` on nuget.org.
+
+## Check the C libraries
+
+```powershell
+./scripts/check.ps1
+```
+
+It runs every check in a Docker image (`scripts/docker/host`): layout, include layers, banned functions, the build with AddressSanitizer and UndefinedBehaviorSanitizer, clang-tidy, cppcheck, the tests, line coverage of at least 90%, every public function tested, and the fuzz targets.
+
+## History
+
+Corely.MicroPython and Corely.DeviceLink lived in their own repositories until they moved here with their history; those repositories are archived and point here.
+
+## License
+
+MIT

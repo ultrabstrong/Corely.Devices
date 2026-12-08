@@ -1,9 +1,13 @@
-name: Release
+name: Corely.DeviceLink release
 
 on:
   push:
     tags:
       - "Corely.DeviceLink*-v*"
+
+defaults:
+  run:
+    working-directory: devicelink
 
 jobs:
   package:
@@ -77,7 +81,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: packages
-          path: ./artifacts/*
+          path: devicelink/artifacts/*
 
   micropython:
     needs: package
@@ -101,7 +105,7 @@ jobs:
         run: pip install "mpy-cross==1.27.0.post2"
 
       - name: Test
-        working-directory: micropython/tests
+        working-directory: devicelink/micropython/tests
         run: python -m unittest discover -s . -t .
 
       - name: package.json lists every module
@@ -117,7 +121,7 @@ jobs:
           gh release create "$GITHUB_REF_NAME" dist/*
           --title "Corely.DeviceLink.MicroPython ${{ needs.package.outputs.version }}"
           --generate-notes
-          --notes "Install on a board: \`mpremote mip install github:ultrabstrong/Corely.DeviceLink/micropython@$GITHUB_REF_NAME\`"
+          --notes "Install on a board: \`mpremote mip install github:ultrabstrong/Corely.Devices/devicelink/micropython@$GITHUB_REF_NAME\`"
 
   dart:
     needs: package
@@ -135,15 +139,15 @@ jobs:
           sdk: 3.14.0
 
       - name: Get
-        working-directory: dart
+        working-directory: devicelink/dart
         run: dart pub get
 
       - name: Analyze
-        working-directory: dart
+        working-directory: devicelink/dart
         run: dart analyze --fatal-infos
 
       - name: Test
-        working-directory: dart
+        working-directory: devicelink/dart
         run: dart test
 
       - name: Publish
@@ -153,4 +157,4 @@ jobs:
           gh release create "$GITHUB_REF_NAME"
           --title "Corely.DeviceLink.Dart ${{ needs.package.outputs.version }}"
           --generate-notes
-          --notes "Depend on it from pubspec.yaml: \`corely_device_link: {git: {url: https://github.com/ultrabstrong/Corely.DeviceLink.git, path: dart, ref: $GITHUB_REF_NAME}}\`"
+          --notes "Depend on it from pubspec.yaml: \`corely_device_link: {git: {url: https://github.com/ultrabstrong/Corely.Devices.git, path: devicelink/dart, ref: $GITHUB_REF_NAME}}\`"

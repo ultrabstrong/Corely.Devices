@@ -1,0 +1,35 @@
+name: Conventions
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  conventions:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: No comments
+        run: python scripts/no_comments.py
+
+      - name: Corely.MicroPython version
+        working-directory: micropython
+        run: bash scripts/check-package-versions.sh
+
+      - name: Corely.DeviceLink versions
+        working-directory: devicelink
+        run: bash scripts/check-package-versions.sh

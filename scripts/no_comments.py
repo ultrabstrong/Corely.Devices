@@ -12,17 +12,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 EXCLUDED = (
-	".deps/",
-	"dist/",
+	"devicelink/.deps/",
+	"devicelink/dist/",
+	"micropython/dist/",
+	"c/build/",
+	"c/third_party/",
 )
 
 DIRECTIVES = (
 	re.compile(r"^#!"),
 )
 
-C_LIKE = {".dart", ".kt", ".kts", ".swift", ".h", ".cs"}
-HASH_LINES = {".yaml", ".yml"}
-HASH_NAMES = {".gitignore", ".metadata"}
+C_LIKE = {".dart", ".kt", ".kts", ".swift", ".c", ".h", ".cs"}
+HASH_LINES = {".yaml", ".yml", ".cmake"}
+HASH_NAMES = {".gitignore", ".metadata", "CMakeLists.txt", "Dockerfile", ".clang-format", ".clang-tidy"}
 MARKUP = {".xml", ".plist"}
 
 

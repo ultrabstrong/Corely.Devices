@@ -1,11 +1,21 @@
-name: CI
+name: Corely.MicroPython CI
 
 on:
   push:
     branches:
       - master
+    paths:
+      - "micropython/**"
+      - ".github/workflows/micropython-*.yml"
   pull_request:
+    paths:
+      - "micropython/**"
+      - ".github/workflows/micropython-*.yml"
   workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: micropython
 
 jobs:
   test:
@@ -27,7 +37,7 @@ jobs:
         run: pip install "mpy-cross==1.27.0.post2"
 
       - name: Test
-        working-directory: tests
+        working-directory: micropython/tests
         run: python -m unittest discover -s . -t .
 
       - name: Compile with mpy-cross
