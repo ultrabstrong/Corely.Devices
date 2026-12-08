@@ -1,0 +1,38 @@
+name: Corely.Devices.C CI
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "c/**"
+      - "scripts/**"
+      - ".clang-format"
+      - ".clang-tidy"
+      - ".github/workflows/c.yml"
+  pull_request:
+    paths:
+      - "c/**"
+      - "scripts/**"
+      - ".clang-format"
+      - ".clang-tidy"
+      - ".github/workflows/c.yml"
+  workflow_dispatch:
+
+jobs:
+  host:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Every check
+        shell: pwsh
+        run: ./scripts/check.ps1

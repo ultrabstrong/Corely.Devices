@@ -1,0 +1,33 @@
+cmake_minimum_required(VERSION 3.24)
+
+project(corely_devices LANGUAGES C)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+option(CORELY_TESTS "Build the host tests" OFF)
+option(CORELY_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+option(CORELY_COVERAGE "Build with clang source based coverage" OFF)
+
+include(sources.cmake)
+
+if(CORELY_SANITIZE)
+    add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=address,undefined)
+endif()
+
+if(CORELY_COVERAGE)
+    add_compile_options(-fprofile-instr-generate -fcoverage-mapping)
+    add_link_options(-fprofile-instr-generate)
+endif()
+
+add_library(corely_core STATIC ${CORELY_CORE_SOURCES})
+target_include_directories(corely_core PUBLIC ${CORELY_CORE_INCLUDE_DIRS})
+target_compile_options(corely_core PRIVATE ${CORELY_WARNINGS})
+
+if(CORELY_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()

@@ -1,0 +1,37 @@
+name: Corely.Devices.C release
+
+on:
+  push:
+    tags:
+      - "Corely.Devices.C-v*"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Package
+        id: package
+        run: bash c/release-package.sh "$GITHUB_REF_NAME"
+
+      - name: Every check
+        shell: pwsh
+        run: ./scripts/check.ps1
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME"
+          --title "Corely.Devices.C ${{ steps.package.outputs.version }}"
+          --generate-notes
+          --notes "Use it as a git submodule at this tag, and add \`c/\` to the build."

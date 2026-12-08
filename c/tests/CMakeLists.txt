@@ -1,0 +1,12 @@
+add_library(unity STATIC ${CMAKE_SOURCE_DIR}/third_party/unity/unity.c)
+target_include_directories(unity PUBLIC ${CMAKE_SOURCE_DIR}/third_party/unity)
+
+foreach(component IN LISTS CORELY_CORE_COMPONENTS)
+    set(target test_${component})
+    add_executable(${target} ${CMAKE_CURRENT_SOURCE_DIR}/${component}/test_${component}.c)
+    target_link_libraries(${target} PRIVATE corely_core unity)
+    target_compile_options(${target} PRIVATE ${CORELY_WARNINGS})
+    add_test(NAME ${target} COMMAND ${target})
+    set_tests_properties(${target} PROPERTIES
+        ENVIRONMENT "LLVM_PROFILE_FILE=${CMAKE_BINARY_DIR}/profiles/${target}.profraw")
+endforeach()

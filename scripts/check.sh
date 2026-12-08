@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+build=c/build/host
+mapfile -t ours < <(find c/include c/src c/port c/tests -name '*.[ch]' | sort)
+mapfile -t core < <(find c/src -name '*.c' | sort)
+
+echo "== layout"
+clang-format --dry-run --Werror "${ours[@]}"
+
+echo "== layers"
+python3 scripts/check_layers.py
+
+echo "== banned functions in source"
+python3 scripts/check_banned.py
+
+echo "== build with sanitizers and coverage"
+rm -rf "$build"
+CC=clang cmake -S c -B "$build" -G Ninja -DCORELY_TESTS=ON -DCORELY_SANITIZE=ON -DCORELY_COVERAGE=ON
+cmake --build "$build"
+
+echo "== clang-tidy"
+clang-tidy --quiet -p "$build" "${core[@]}"
+
+echo "== cppcheck"
+cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --std=c11 \
+    -I c/include -I c/port/include --quiet c/src
+
+echo "== tests"
+ctest --test-dir "$build" --output-on-failure
+
+echo "== coverage"
+python3 scripts/check_coverage.py "$build" c/src
+
+echo "== banned functions in the archive"
+python3 scripts/check_banned.py "$build/libcorely_core.a"
+
+echo "== every public function tested"
+python3 scripts/check_public_tests.py
+
+echo "== fuzzing"
+fuzz_build=c/build/fuzz
+mapfile -t targets < <(find c/fuzz -maxdepth 1 -name '*.c' 2>/dev/null | sort)
+if [ ${#targets[@]} -eq 0 ]; then
+    echo "no fuzz targets yet"
+else
+    rm -rf "$fuzz_build"
+    CC=clang cmake -S c -B "$fuzz_build" -G Ninja -DCORELY_FUZZ=ON
+    cmake --build "$fuzz_build"
+    for target in "${targets[@]}"; do
+        name="$(basename "$target" .c)"
+        corpus="c/fuzz/corpus/$name"
+        mkdir -p "$corpus"
+        "$fuzz_build/fuzz/fuzz_$name" -max_total_time=60 "$corpus"
+    done
+fi
+
+echo "All checks passed."
