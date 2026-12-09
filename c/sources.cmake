@@ -1,5 +1,6 @@
 set(CORELY_CORE_COMPONENTS
     ao
+    bootguard
     button
     bytes
     fmt
@@ -15,6 +16,7 @@ set(CORELY_CORE_COMPONENTS
 
 set(CORELY_CORE_FILES
     ao/ao.c
+    bootguard/bootguard.c
     button/button.c
     bytes/bytes.c
     fmt/fmt.c
