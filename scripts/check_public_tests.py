@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 HEADERS = ("c/include/corely", "devicelink/c/include/corely")
 TESTS = ("c/tests", "devicelink/c/tests")
-DECLARATION = re.compile(r"^[A-Za-z_][^;#{}]*?\b((?:corely|dl)_[a-z0-9_]+)\s*\(", re.MULTILINE)
+DECLARATION = re.compile(r"^(?!typedef\b)[A-Za-z_][^;#{}]*?\b((?:corely|dl)_[a-z0-9_]+)\s*\(", re.MULTILINE)
 
 
 def public_functions():

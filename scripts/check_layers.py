@@ -5,8 +5,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 CORE_SYSTEM = {"stdint.h", "stdbool.h", "stddef.h", "string.h", "limits.h"}
-FORMATTING_SYSTEM = {"stdarg.h", "stdio.h"}
-FORMATTING_FILES = {"c/src/fmt/fmt.c"}
+FORMATTING_FILES = {
+    "c/src/fmt/fmt.c": {"stdarg.h", "stdio.h"},
+    "c/include/corely/fmt.h": {"stdarg.h"},
+    "c/src/log/log.c": {"stdarg.h"},
+}
 CORE_ROOTS = ("c/src/", "c/include/", "c/port/include/", "devicelink/c/src/", "devicelink/c/include/")
 PORT_ROOT = "c/ports/"
 INCLUDE = re.compile(r'^\s*#\s*include\s*([<"])([^>"]+)[>"]', re.MULTILINE)
@@ -31,7 +34,7 @@ def core_problem(relative, kind, name, vendored):
     if kind == '"' and "/" not in name and (ROOT / relative).parent.joinpath(name).is_file():
         return None
     if kind == "<":
-        allowed = CORE_SYSTEM | (FORMATTING_SYSTEM if relative in FORMATTING_FILES else set())
+        allowed = CORE_SYSTEM | FORMATTING_FILES.get(relative, set())
         if name not in allowed:
             return "the core may not include <%s>" % name
         return None

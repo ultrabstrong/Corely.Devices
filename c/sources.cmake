@@ -3,6 +3,7 @@ set(CORELY_CORE_COMPONENTS
     bytes
     fmt
     json
+    log
     sign
     status
     time
@@ -15,6 +16,7 @@ set(CORELY_CORE_FILES
     json/reader.c
     json/validate.c
     json/writer.c
+    log/log.c
     sign/sign.c
     status/status.c
     time/time.c
