@@ -22,6 +22,7 @@ set(CORELY_CORE_FILES
     json/writer.c
     light/light.c
     log/log.c
+    sensors/bosch.c
     sensors/gas_index.c
     sensors/sensirion.c
     sensors/sensirion_hal.c
@@ -39,6 +40,8 @@ set(CORELY_THIRD_PARTY_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/third_party/jsmn/jsmn.c"
     "${CMAKE_CURRENT_LIST_DIR}/third_party/monocypher/monocypher.c"
     "${CMAKE_CURRENT_LIST_DIR}/third_party/monocypher/monocypher-ed25519.c"
+    "${CMAKE_CURRENT_LIST_DIR}/third_party/bme280/bme280.c"
+    "${CMAKE_CURRENT_LIST_DIR}/third_party/bmp5/bmp5.c"
     "${CMAKE_CURRENT_LIST_DIR}/third_party/sensirion_gas_index/sensirion_gas_index_algorithm.c"
     "${CMAKE_CURRENT_LIST_DIR}/third_party/sensirion_i2c/sensirion_common.c"
     "${CMAKE_CURRENT_LIST_DIR}/third_party/sensirion_i2c/sensirion_i2c.c"
@@ -59,6 +62,8 @@ set(CORELY_CORE_INCLUDE_DIRS
 )
 
 set(CORELY_THIRD_PARTY_INCLUDE_DIRS
+    "${CMAKE_CURRENT_LIST_DIR}/third_party/bme280"
+    "${CMAKE_CURRENT_LIST_DIR}/third_party/bmp5"
     "${CMAKE_CURRENT_LIST_DIR}/third_party/jsmn"
     "${CMAKE_CURRENT_LIST_DIR}/third_party/monocypher"
     "${CMAKE_CURRENT_LIST_DIR}/third_party/sensirion_gas_index"
@@ -66,6 +71,10 @@ set(CORELY_THIRD_PARTY_INCLUDE_DIRS
     "${CMAKE_CURRENT_LIST_DIR}/third_party/sgp40"
     "${CMAKE_CURRENT_LIST_DIR}/third_party/sgp41"
     "${CMAKE_CURRENT_LIST_DIR}/third_party/sht4x"
+)
+
+set(CORELY_DEFINITIONS
+    BME280_32BIT_ENABLE
 )
 
 set(CORELY_WARNINGS

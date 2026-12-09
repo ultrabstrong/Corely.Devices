@@ -32,6 +32,7 @@ endif()
 add_library(corely_core STATIC ${CORELY_CORE_SOURCES} ${CORELY_THIRD_PARTY_SOURCES})
 target_include_directories(corely_core PUBLIC ${CORELY_CORE_INCLUDE_DIRS})
 target_include_directories(corely_core SYSTEM PUBLIC ${CORELY_THIRD_PARTY_INCLUDE_DIRS})
+target_compile_definitions(corely_core PUBLIC ${CORELY_DEFINITIONS})
 corely_apply_warnings()
 
 find_library(MBEDCRYPTO_LIBRARY NAMES tfpsacrypto mbedcrypto REQUIRED)
