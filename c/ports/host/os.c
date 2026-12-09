@@ -302,29 +302,45 @@ static host_timer_t *next_due(uint32_t within_ms)
     return best;
 }
 
+static bool fire_next(uint32_t end)
+{
+    host_timer_t *timer = next_due(end - now);
+
+    if (timer == NULL)
+    {
+        return false;
+    }
+    now = timer->due;
+    if (timer->period > 0U)
+    {
+        timer->due = now + timer->period;
+        timer->order = started;
+        started++;
+    }
+    else
+    {
+        timer->active = false;
+    }
+    timer->callback(timer->argument);
+    return true;
+}
+
+void corely_os_delay_ms(uint32_t delay_ms)
+{
+    uint32_t end = now + delay_ms;
+
+    while (fire_next(end))
+    {
+    }
+    now = end;
+}
+
 corely_status_t corely_host_os_advance(uint32_t elapsed_ms)
 {
     uint32_t end = now + elapsed_ms;
 
-    for (;;)
+    while (fire_next(end))
     {
-        host_timer_t *timer = next_due(end - now);
-        if (timer == NULL)
-        {
-            break;
-        }
-        now = timer->due;
-        if (timer->period > 0U)
-        {
-            timer->due = now + timer->period;
-            timer->order = started;
-            started++;
-        }
-        else
-        {
-            timer->active = false;
-        }
-        timer->callback(timer->argument);
         corely_status_t status = corely_host_os_run();
         if (status != CORELY_OK)
         {

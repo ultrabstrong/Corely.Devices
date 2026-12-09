@@ -60,6 +60,8 @@ CORELY_MUST_CHECK corely_status_t corely_os_timer_start(corely_os_timer_t *timer
 
 CORELY_MUST_CHECK corely_status_t corely_os_timer_stop(corely_os_timer_t *timer);
 
+void corely_os_delay_ms(uint32_t delay_ms);
+
 uint32_t corely_now_ms(void);
 
 #endif
