@@ -10,6 +10,7 @@ set(CORELY_CORE_COMPONENTS
     sign
     status
     time
+    update
 )
 
 set(CORELY_CORE_FILES
@@ -32,6 +33,7 @@ set(CORELY_CORE_FILES
     sign/sign.c
     status/status.c
     time/time.c
+    update/update.c
 )
 
 set(CORELY_CORE_SOURCES "")
