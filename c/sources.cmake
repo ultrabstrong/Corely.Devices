@@ -1,5 +1,6 @@
 set(CORELY_CORE_COMPONENTS
     ao
+    button
     bytes
     fmt
     json
@@ -11,6 +12,7 @@ set(CORELY_CORE_COMPONENTS
 
 set(CORELY_CORE_FILES
     ao/ao.c
+    button/button.c
     bytes/bytes.c
     fmt/fmt.c
     json/reader.c
