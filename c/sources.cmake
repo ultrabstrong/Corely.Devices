@@ -24,6 +24,7 @@ set(CORELY_CORE_FILES
     log/log.c
     sensors/bosch.c
     sensors/gas_index.c
+    sensors/sampler.c
     sensors/sensirion.c
     sensors/sensirion_hal.c
     sensors/tsl2591.c

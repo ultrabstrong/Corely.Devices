@@ -7,6 +7,7 @@ foreach(component IN LISTS CORELY_CORE_COMPONENTS)
 endforeach()
 list(APPEND CORELY_TESTS
     sensors/test_bosch
+    sensors/test_sampler
     sensors/test_sensirion
     sensors/test_tsl2591
     sensors/test_veml7700
