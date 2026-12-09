@@ -26,6 +26,7 @@ set(CORELY_CORE_FILES
     sensors/gas_index.c
     sensors/sensirion.c
     sensors/sensirion_hal.c
+    sensors/veml7700.c
     sign/sign.c
     status/status.c
     time/time.c

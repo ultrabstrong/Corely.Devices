@@ -8,6 +8,7 @@ endforeach()
 list(APPEND CORELY_TESTS
     sensors/test_bosch
     sensors/test_sensirion
+    sensors/test_veml7700
 )
 
 foreach(test IN LISTS CORELY_TESTS)
