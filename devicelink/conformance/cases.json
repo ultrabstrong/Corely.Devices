@@ -542,5 +542,156 @@
       "refused"
     ],
     "locked_connection_s": 30
+  },
+  "sealed": {
+    "link": 3,
+    "max_request": 512,
+    "max_reply": 1024,
+    "longest_request_line": 717,
+    "longest_reply_line": 1401,
+    "device_seed": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "device_public_key": "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=",
+    "app_secret": "QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8=",
+    "device_secret": "YGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn8=",
+    "hello": {
+      "request": {
+        "op": "hello",
+        "id": 1,
+        "share": "eaYx7t4b+cmPEgMs3q3Q56B5OY/HhriMyEbsia+FpRo="
+      },
+      "answer_has": {
+        "op": "hello",
+        "ok": true,
+        "id": 1,
+        "link": 3,
+        "max_request": 512,
+        "max_reply": 1024,
+        "challenge": "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+        "share": "Z13VdO13iTELPS52gfN5C0ZsdzsVIf7PNld5WDcepS8=",
+        "session": "mwcTi1KGqYPdjYzakTcOXmzNiKQ720UdtA51tyyP7/JXOav3tN3T7MRDGxBrq4DemRT5xLifxIs/he1taOO5BQ=="
+      }
+    },
+    "message": "session\n0f1e2d3c4b5a69788796a5b4c3d2e1f0\neaYx7t4b+cmPEgMs3q3Q56B5OY/HhriMyEbsia+FpRo=\nZ13VdO13iTELPS52gfN5C0ZsdzsVIf7PNld5WDcepS8=",
+    "transcript": "fVJ9hDD1RHQgueNmiZI/nq0LhuRu3qPvuxhQqan+bW4=",
+    "shared": "1vuTlRGyOBvIWZtLjtxZaIKUUN/XqHrr54pwPNBM1U4=",
+    "app_key": "HTzO/uj+YJgNfoebTLBEIuzf8GDnpxybaDnHQsCXZeI=",
+    "device_key": "LYYO2MKosvmCjc1gc9QywrxyQ6bc7YY4rYQJj020xcc=",
+    "frames": [
+      {
+        "from": "app",
+        "counter": 1,
+        "plaintext": "{\"op\":\"status\",\"id\":2}",
+        "line": "AAAAAAAAAAG8WeO9FgC+4e+mtJpb3GAPjYXYhC9U6kzpKCjJG1g0gOWfEONQwg=="
+      },
+      {
+        "from": "device",
+        "counter": 1,
+        "plaintext": "{\"op\":\"status\",\"ok\":true,\"id\":2,\"wifi\":\"Home\",\"online\":false}",
+        "line": "AAAAAAAAAAFDyvx1XBMfj04cMABQ4XnFouzmX5TQaBI1YDnBfs3vAGAH5UDemQJbVMxwfPBx6BHPu7szEzUR/bpXRVnieNDxpJF17f4dPr96Tplscg=="
+      },
+      {
+        "from": "app",
+        "counter": 2,
+        "plaintext": "{\"op\":\"status\",\"id\":2}",
+        "line": "AAAAAAAAAAKLBwDgE+RBpPQIcN2o6AeF+dtUCvxciqzH6QyIKp7C0wBDEKSbIA=="
+      },
+      {
+        "from": "app",
+        "counter": 3,
+        "plaintext": "{\"op\":\"x\",\"pad\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+        "line": "AAAAAAAAAAPnlI3rymHdPpDXQ/Uiy5ScKi2QjPfBCjv6T+/jgH71+Iq75gQ256vaFtb1GDBGBSdt+o0eNZsigoxbgI56K43+Eyg+UgVt4bcMbm7YeG/4QJbHQ4rjkflEuIGIEi0RA9YSuMLxMCnQWHlG5EVfp68ljNa7dSpVKOngPLSPpuwzKDL0qG10+HZ5pW924SW5/N1MyMurD/JeNG1VUL1j5EvLg4hypiuirwznNWYDOoyG3vdgfxKWD5T3yDaMR2gppwut8PaZogbts4yQsaV0fvUA5RbFCp7rkcY/NywNpmDWuQDax/Bux+Ux5TaC9HFSt5TNUH7tiRoiSyRImLvEbsQER7TGfaztmnd/p0KBx282Dwny3XY+UKZtY9fPBPDcvTh2ZaBqRfqMY0fngzuSIx1DxGKWrUWJqwwlEwxCtVcIu4fGO/6KEXIHrvdYuZcK9UYHBHGbhNGd5PbDwYCCf93y2RqirkynMAWdW9J1D422GiLyQD1wrUMX4/3cgwh53m3fg5nJVNnUCdKO6PQcyYHKzwXX1NqxOzj0klGVCs+I+DSr1GCVXM55BbVK7BLpXBU/jlfcARX+9ZRQASPUF06+XzQJ3t4q7GiZeev1mfNnxFnVLcPDKXJjboVLE8tXrO3KKWIYBDYKqIGmMGyJy79fdA7YXccSdSB5Ege1Riz7RzuGVx8iwn2gRikKUo+6y+k="
+      }
+    ],
+    "dropped": [
+      {
+        "reason": "a counter already accepted",
+        "from": "app",
+        "after": 2,
+        "line": "AAAAAAAAAAKLBwDgE+RBpPQIcN2o6AeF+dtUCvxciqzH6QyIKp7C0wBDEKSbIA=="
+      },
+      {
+        "reason": "a counter below the last accepted",
+        "from": "app",
+        "after": 2,
+        "line": "AAAAAAAAAAG8WeO9FgC+4e+mtJpb3GAPjYXYhC9U6kzpKCjJG1g0gOWfEONQwg=="
+      },
+      {
+        "reason": "sealed with the other direction's key",
+        "from": "app",
+        "after": 0,
+        "line": "AAAAAAAAAAFDyvx1XBMfj04cMABQ4XnFpOPmX9LfILJkUbVHocJSuanD/+z+TA=="
+      },
+      {
+        "reason": "a changed tag",
+        "from": "app",
+        "after": 0,
+        "line": "AAAAAAAAAAG8WeO9FgC+4e+mtJpb3GAPjYXYhC9U6kzpKCjJG1g0gOWfEONQww=="
+      },
+      {
+        "reason": "a changed counter",
+        "from": "app",
+        "after": 0,
+        "line": "AAAAAAAAAAO8WeO9FgC+4e+mtJpb3GAPjYXYhC9U6kzpKCjJG1g0gOWfEONQwg=="
+      },
+      {
+        "reason": "not Base64",
+        "from": "app",
+        "after": 0,
+        "line": "!!!!"
+      },
+      {
+        "reason": "shorter than a counter and a tag",
+        "from": "app",
+        "after": 0,
+        "line": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+      },
+      {
+        "reason": "an unsealed line",
+        "from": "app",
+        "after": 0,
+        "line": "{\"op\":\"status\",\"id\":2}"
+      }
+    ],
+    "refused_hello": [
+      {
+        "request": {
+          "op": "hello",
+          "id": 1,
+          "share": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        },
+        "answer": {
+          "op": "hello",
+          "ok": false,
+          "id": 1,
+          "error": "share must be 32 bytes in Base64",
+          "code": "bad_message"
+        }
+      },
+      {
+        "request": {
+          "op": "hello",
+          "id": 1,
+          "share": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        },
+        "answer": {
+          "op": "hello",
+          "ok": false,
+          "id": 1,
+          "error": "share is not usable",
+          "code": "bad_message"
+        }
+      },
+      {
+        "request": {
+          "op": "hello",
+          "share": "eaYx7t4b+cmPEgMs3q3Q56B5OY/HhriMyEbsia+FpRo="
+        },
+        "answer": {
+          "op": "hello",
+          "ok": false,
+          "error": "a sealed session needs an id"
+        }
+      }
+    ]
   }
 }

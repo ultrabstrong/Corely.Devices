@@ -11,5 +11,6 @@
 | `versions` | version numbers, their order, the versions endpoint | .NET and Dart |
 | `announcements` | which firmware the API announces | .NET |
 | `release` | the manifest's path and fields | .NET |
+| `sealed` | a sealed session: both shares, the signed message, the derived keys, sealed lines each way, every line a receiver drops and every refused `hello`; made by `scripts/sealed_cases.mjs` | C |
 
 The signatures in it are real: they come from the seed in the file, and Ed25519 signatures are deterministic. A change that breaks one of these cases is a change to the frozen upgrade path, which is never allowed; a case may only be added.
