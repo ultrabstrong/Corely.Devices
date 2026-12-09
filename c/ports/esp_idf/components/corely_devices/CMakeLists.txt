@@ -6,6 +6,7 @@ idf_component_register(
 )
 
 if(NOT CMAKE_BUILD_EARLY_EXPANSION)
+    target_include_directories(${COMPONENT_LIB} SYSTEM PUBLIC ${CORELY_THIRD_PARTY_INCLUDE_DIRS})
     target_compile_options(${COMPONENT_LIB} PRIVATE -std=c11)
     corely_apply_warnings()
 endif()

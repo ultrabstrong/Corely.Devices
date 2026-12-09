@@ -1,9 +1,17 @@
 add_library(unity STATIC ${CMAKE_SOURCE_DIR}/third_party/unity/unity.c)
 target_include_directories(unity PUBLIC ${CMAKE_SOURCE_DIR}/third_party/unity)
 
+set(CORELY_TESTS "")
 foreach(component IN LISTS CORELY_CORE_COMPONENTS)
-    set(target test_${component})
-    add_executable(${target} ${CMAKE_CURRENT_SOURCE_DIR}/${component}/test_${component}.c)
+    list(APPEND CORELY_TESTS "${component}/test_${component}")
+endforeach()
+list(APPEND CORELY_TESTS
+    sensors/test_sensirion
+)
+
+foreach(test IN LISTS CORELY_TESTS)
+    get_filename_component(target ${test} NAME)
+    add_executable(${target} ${CMAKE_CURRENT_SOURCE_DIR}/${test}.c)
     target_link_libraries(${target} PRIVATE corely_core corely_port_host unity)
     target_compile_options(${target} PRIVATE ${CORELY_WARNINGS})
     add_test(NAME ${target} COMMAND ${target})
