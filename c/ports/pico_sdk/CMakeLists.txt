@@ -10,6 +10,7 @@ dl_apply_warnings()
 set_target_properties(corely_devices PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
 
 set(CORELY_PICO_SOURCES
+    ble.c
     device.c
     files.c
     flash.c
@@ -69,6 +70,8 @@ target_link_libraries(corely_port_pico
         pico_cyw43_arch_lwip_sys_freertos_headers
         pico_aon_timer_headers
         pico_bootrom_headers
+        pico_btstack_ble_headers
+        pico_btstack_cyw43_headers
         pico_flash_headers
         pico_mbedtls_headers
         pico_rand_headers
@@ -86,6 +89,8 @@ target_link_libraries(corely_port_pico
         pico_cyw43_arch_lwip_sys_freertos
         pico_aon_timer
         pico_bootrom
+        pico_btstack_ble
+        pico_btstack_cyw43
         pico_flash
         pico_low_power
         pico_mbedtls

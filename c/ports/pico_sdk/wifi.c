@@ -16,6 +16,7 @@
 
 #define BUSY_POLL_MS 20U
 #define IDLE_POLL_MS 250U
+#define JOIN_TRIES 3U
 
 typedef enum
 {
@@ -27,6 +28,11 @@ typedef enum
 
 static corely_wifi_config_t config;
 static wifi_state_t state;
+static char ssid[CORELY_WIFI_SSID_MAX];
+static char password[CORELY_WIFI_PASSWORD_MAX];
+static size_t ssid_length;
+static size_t password_length;
+static uint32_t tries_left;
 static absolute_time_t join_until;
 static corely_wifi_network_t *scan_out;
 static size_t scan_capacity;
@@ -63,6 +69,21 @@ static void go_off(void)
     forget_address();
 }
 
+static bool try_join(void)
+{
+    uint32_t auth = (password_length == 0U) ? CYW43_AUTH_OPEN : CYW43_AUTH_WPA3_WPA2_AES_PSK;
+
+    tries_left--;
+    return cyw43_wifi_join(&cyw43_state, ssid_length, (const uint8_t *)ssid, password_length,
+                           (const uint8_t *)password, auth, NULL, CYW43_CHANNEL_NONE) == 0;
+}
+
+static bool missed_network(int link)
+{
+    return ((link == CYW43_LINK_NONET) || (link == CYW43_LINK_FAIL)) && (tries_left > 0U) &&
+           !time_reached(join_until);
+}
+
 static void check_scan(void)
 {
     if ((scan_out != NULL) && !cyw43_wifi_scan_active(&cyw43_state))
@@ -80,6 +101,10 @@ static void check_link(void)
     {
         state = WIFI_ON;
         tell(CORELY_WIFI_JOINED, 0U);
+    }
+    else if ((state == WIFI_JOINING) && missed_network(link) && try_join())
+    {
+        return;
     }
     else if ((state == WIFI_JOINING) && ((link < 0) || time_reached(join_until)))
     {
@@ -224,16 +249,20 @@ corely_status_t corely_wifi_scan(corely_wifi_network_t *networks, size_t capacit
 
 static corely_status_t start_join(const corely_wifi_join_t *join)
 {
-    uint32_t auth = (join->password_length == 0U) ? CYW43_AUTH_OPEN : CYW43_AUTH_WPA3_WPA2_AES_PSK;
-
     if ((state == WIFI_OFF) || (state == WIFI_JOINING))
     {
         return CORELY_E_STATE;
     }
     go_off();
-    if (cyw43_wifi_join(&cyw43_state, join->ssid_length, (const uint8_t *)join->ssid,
-                        join->password_length, (const uint8_t *)join->password, auth, NULL,
-                        CYW43_CHANNEL_NONE) != 0)
+    memcpy(ssid, join->ssid, join->ssid_length);
+    ssid_length = join->ssid_length;
+    if (join->password_length > 0U)
+    {
+        memcpy(password, join->password, join->password_length);
+    }
+    password_length = join->password_length;
+    tries_left = JOIN_TRIES;
+    if (!try_join())
     {
         return CORELY_E_IO;
     }
