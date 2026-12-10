@@ -26,6 +26,7 @@ static void walk(const corely_json_doc_t *doc)
         (void)corely_json_skip(doc, i);
         (void)corely_json_get_string(doc, i, text, sizeof(text), &length);
         (void)corely_json_get_int64(doc, i, &number);
+        (void)corely_json_get_milli(doc, i, &number);
         (void)corely_json_get_bool(doc, i, &flag);
         (void)corely_json_find(doc, i, "op", 2U, &value);
         (void)corely_json_item(doc, i, 1U, &value);

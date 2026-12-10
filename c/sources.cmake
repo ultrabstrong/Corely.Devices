@@ -68,6 +68,7 @@ set(CORELY_THIRD_PARTY_SOURCES
 )
 
 set(CORELY_HOST_PORT_SOURCES
+    "${CMAKE_CURRENT_LIST_DIR}/ports/host/ble.c"
     "${CMAKE_CURRENT_LIST_DIR}/ports/host/i2c.c"
     "${CMAKE_CURRENT_LIST_DIR}/ports/host/os.c"
     "${CMAKE_CURRENT_LIST_DIR}/ports/host/sha256.c"

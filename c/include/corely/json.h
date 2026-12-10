@@ -86,6 +86,9 @@ CORELY_MUST_CHECK corely_status_t corely_json_get_string(const corely_json_doc_t
 CORELY_MUST_CHECK corely_status_t corely_json_get_int64(const corely_json_doc_t *doc, size_t index,
                                                         int64_t *value);
 
+CORELY_MUST_CHECK corely_status_t corely_json_get_milli(const corely_json_doc_t *doc, size_t index,
+                                                        int64_t *thousandths);
+
 CORELY_MUST_CHECK corely_status_t corely_json_get_bool(const corely_json_doc_t *doc, size_t index,
                                                        bool *value);
 
@@ -106,6 +109,9 @@ CORELY_MUST_CHECK corely_status_t corely_json_string(corely_json_writer_t *write
                                                      const char *value, size_t length);
 
 CORELY_MUST_CHECK corely_status_t corely_json_int(corely_json_writer_t *writer, int64_t value);
+
+CORELY_MUST_CHECK corely_status_t corely_json_milli(corely_json_writer_t *writer,
+                                                    int64_t thousandths);
 
 CORELY_MUST_CHECK corely_status_t corely_json_bool(corely_json_writer_t *writer, bool value);
 

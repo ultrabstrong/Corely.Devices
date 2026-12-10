@@ -354,6 +354,66 @@ static void test_writer_is_too_large_for_nesting_past_the_limit(void)
     TEST_ASSERT_EQUAL(CORELY_E_TOO_LARGE, corely_json_begin_object(&writer));
 }
 
+static int64_t milli_of(const char *text, corely_status_t expected)
+{
+    int64_t thousandths = 0;
+
+    char wrapped[48];
+    size_t length = strlen(text);
+
+    TEST_ASSERT_LESS_THAN_size_t(sizeof(wrapped) - 2U, length);
+    wrapped[0] = '[';
+    memcpy(&wrapped[1], text, length);
+    wrapped[length + 1U] = ']';
+    wrapped[length + 2U] = '\0';
+    parse(wrapped);
+    TEST_ASSERT_EQUAL_MESSAGE(expected, corely_json_get_milli(&doc, 1U, &thousandths), text);
+    return thousandths;
+}
+
+static void test_get_milli_reads_any_number_in_thousandths(void)
+{
+    TEST_ASSERT_EQUAL_INT64(0, milli_of("0", CORELY_OK));
+    TEST_ASSERT_EQUAL_INT64(0, milli_of("-0.0", CORELY_OK));
+    TEST_ASSERT_EQUAL_INT64(2000, milli_of("2", CORELY_OK));
+    TEST_ASSERT_EQUAL_INT64(1500, milli_of("1.5", CORELY_OK));
+    TEST_ASSERT_EQUAL_INT64(-1035, milli_of("-1.035", CORELY_OK));
+    TEST_ASSERT_EQUAL_INT64(1001, milli_of("1.0005", CORELY_OK));
+    TEST_ASSERT_EQUAL_INT64(-1000, milli_of("-1.00049999", CORELY_OK));
+    TEST_ASSERT_EQUAL_INT64(1, milli_of("0.0009", CORELY_OK));
+    TEST_ASSERT_EQUAL_INT64(0, milli_of("0.00009", CORELY_OK));
+    TEST_ASSERT_EQUAL_INT64(120000, milli_of("1.2e2", CORELY_OK));
+    TEST_ASSERT_EQUAL_INT64(13, milli_of("1.25E-2", CORELY_OK));
+    TEST_ASSERT_EQUAL_INT64(1000, milli_of("1e+0", CORELY_OK));
+    TEST_ASSERT_EQUAL_INT64(0, milli_of("1e-99999999999", CORELY_OK));
+    TEST_ASSERT_EQUAL_INT64(0, milli_of("0e99999", CORELY_OK));
+    TEST_ASSERT_EQUAL_INT64(333, milli_of("0.33333333333333333333333333", CORELY_OK));
+    TEST_ASSERT_EQUAL_INT64(1000000000000000000, milli_of("1000000000000000", CORELY_OK));
+    (void)milli_of("99999999999999999999999", CORELY_E_TOO_LARGE);
+    (void)milli_of("1e99", CORELY_E_TOO_LARGE);
+    (void)milli_of("true", CORELY_E_INVALID);
+    (void)milli_of("\"1\"", CORELY_E_INVALID);
+}
+
+static void assert_milli(const char *expected, int64_t thousandths)
+{
+    corely_json_writer_init(&writer, out, sizeof(out));
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_json_milli(&writer, thousandths));
+    assert_written(expected);
+}
+
+static void test_milli_writes_no_more_digits_than_it_needs(void)
+{
+    assert_milli("0", 0);
+    assert_milli("2", 2000);
+    assert_milli("200", 200000);
+    assert_milli("1.5", 1500);
+    assert_milli("-0.25", -250);
+    assert_milli("0.001", 1);
+    assert_milli("21.34", 21340);
+    assert_milli("-9223372036854775.808", INT64_MIN);
+}
+
 static void test_utf8_length_measures_one_letter(void)
 {
     TEST_ASSERT_EQUAL_size_t(1U, corely_json_utf8_length((const uint8_t *)"a", 1U));
@@ -390,6 +450,8 @@ int main(void)
     RUN_TEST(test_writer_is_in_the_wrong_state_for_out_of_order_calls);
     RUN_TEST(test_writer_is_too_large_and_stays_failed_for_output_past_the_buffer);
     RUN_TEST(test_writer_is_too_large_for_nesting_past_the_limit);
+    RUN_TEST(test_get_milli_reads_any_number_in_thousandths);
+    RUN_TEST(test_milli_writes_no_more_digits_than_it_needs);
     RUN_TEST(test_utf8_length_measures_one_letter);
     return UNITY_END();
 }

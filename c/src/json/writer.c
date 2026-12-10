@@ -6,7 +6,14 @@
 #include "corely/json.h"
 #include "corely/status.h"
 
-#define INT64_DIGITS 20U
+#define NUMBER_CHARS 22U
+#define MILLI 1000U
+
+typedef struct
+{
+    char text[NUMBER_CHARS];
+    size_t first;
+} digits_t;
 
 static uint32_t level_bit(const corely_json_writer_t *writer)
 {
@@ -265,33 +272,64 @@ corely_status_t corely_json_string(corely_json_writer_t *writer, const char *val
     return status;
 }
 
-corely_status_t corely_json_int(corely_json_writer_t *writer, int64_t value)
+static void prepend(digits_t *digits, uint64_t value)
 {
-    char digits[INT64_DIGITS];
-    size_t first = INT64_DIGITS;
-    uint64_t magnitude = (value < 0) ? (0U - (uint64_t)value) : (uint64_t)value;
-    corely_status_t status = begin_value(writer);
-
-    if (status != CORELY_OK)
-    {
-        return status;
-    }
     do
     {
-        first--;
-        digits[first] = (char)('0' + (char)(magnitude % 10U));
-        magnitude /= 10U;
-    } while (magnitude > 0U);
-    status = (value < 0) ? put(writer, "-", 1U) : CORELY_OK;
+        digits->first--;
+        digits->text[digits->first] = (char)('0' + (char)(value % 10U));
+        value /= 10U;
+    } while (value > 0U);
+}
+
+static corely_status_t put_number(corely_json_writer_t *writer, bool negative, const char *digits,
+                                  size_t length)
+{
+    corely_status_t status = begin_value(writer);
+
+    if ((status == CORELY_OK) && negative)
+    {
+        status = put(writer, "-", 1U);
+    }
     if (status == CORELY_OK)
     {
-        status = put(writer, &digits[first], INT64_DIGITS - first);
+        status = put(writer, digits, length);
     }
     if (status == CORELY_OK)
     {
         end_value(writer);
     }
     return status;
+}
+
+static uint64_t magnitude_of(int64_t value)
+{
+    return (value < 0) ? (0U - (uint64_t)value) : (uint64_t)value;
+}
+
+corely_status_t corely_json_int(corely_json_writer_t *writer, int64_t value)
+{
+    digits_t digits = {.first = NUMBER_CHARS};
+
+    prepend(&digits, magnitude_of(value));
+    return put_number(writer, value < 0, &digits.text[digits.first], NUMBER_CHARS - digits.first);
+}
+
+corely_status_t corely_json_milli(corely_json_writer_t *writer, int64_t thousandths)
+{
+    digits_t digits = {.first = NUMBER_CHARS};
+    uint64_t magnitude = magnitude_of(thousandths);
+    size_t stop = NUMBER_CHARS;
+
+    prepend(&digits, (magnitude % MILLI) + MILLI);
+    digits.text[digits.first] = '.';
+    prepend(&digits, magnitude / MILLI);
+    while (digits.text[stop - 1U] == '0')
+    {
+        stop--;
+    }
+    stop -= (digits.text[stop - 1U] == '.') ? 1U : 0U;
+    return put_number(writer, thousandths < 0, &digits.text[digits.first], stop - digits.first);
 }
 
 static corely_status_t literal(corely_json_writer_t *writer, const char *text, size_t length)

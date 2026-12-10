@@ -6,6 +6,7 @@ foreach(component IN LISTS CORELY_CORE_COMPONENTS)
     list(APPEND CORELY_TESTS "${component}/test_${component}")
 endforeach()
 list(APPEND CORELY_TESTS
+    host/test_host_ble
     sensors/test_bosch
     sensors/test_sampler
     sensors/test_sensirion

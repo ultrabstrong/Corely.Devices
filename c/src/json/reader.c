@@ -9,6 +9,16 @@
 #include "jsmn.h"
 
 #define UTF8_MAX 4U
+#define MILLI_DIGITS 3
+#define EXPONENT_MOST 10000
+#define DIGITS_MOST 100000000000000000U
+#define HALF 5U
+
+typedef struct
+{
+    uint64_t digits;
+    int32_t shift;
+} decimal_t;
 
 static size_t token_start(const corely_json_doc_t *doc, size_t index)
 {
@@ -351,6 +361,106 @@ corely_status_t corely_json_get_int64(const corely_json_doc_t *doc, size_t index
         *value = (int64_t)magnitude;
     }
     return CORELY_OK;
+}
+
+static bool is_digit(char ch)
+{
+    return (ch >= '0') && (ch <= '9');
+}
+
+static int32_t read_exponent(const char *text, size_t pos, size_t end)
+{
+    int32_t exponent = 0;
+    bool negative = false;
+
+    if ((pos < end) && ((text[pos] == '-') || (text[pos] == '+')))
+    {
+        negative = text[pos] == '-';
+        pos++;
+    }
+    for (; (pos < end) && (exponent < EXPONENT_MOST); pos++)
+    {
+        exponent = (exponent * 10) + (text[pos] - '0');
+    }
+    return negative ? -exponent : exponent;
+}
+
+static decimal_t read_decimal(const char *text, size_t pos, size_t end)
+{
+    decimal_t number = {0U, MILLI_DIGITS};
+    bool fraction = false;
+
+    for (; (pos < end) && (is_digit(text[pos]) || (text[pos] == '.')); pos++)
+    {
+        if (text[pos] == '.')
+        {
+            fraction = true;
+            continue;
+        }
+        bool kept = number.digits < DIGITS_MOST;
+        if (kept)
+        {
+            number.digits = (number.digits * 10U) + ((uint64_t)(uint8_t)text[pos] - (uint64_t)'0');
+        }
+        if (kept && fraction)
+        {
+            number.shift--;
+        }
+        if ((!kept) && (!fraction))
+        {
+            number.shift++;
+        }
+    }
+    if (pos < end)
+    {
+        number.shift += read_exponent(text, pos + 1U, end);
+    }
+    return number;
+}
+
+static corely_status_t shift_decimal(const decimal_t *number, uint64_t *value)
+{
+    int32_t shift = number->shift;
+    uint64_t dropped = 0U;
+
+    *value = number->digits;
+    while ((shift > 0) && (*value > 0U))
+    {
+        if (*value > ((uint64_t)INT64_MAX / 10U))
+        {
+            return CORELY_E_TOO_LARGE;
+        }
+        *value *= 10U;
+        shift--;
+    }
+    while ((shift < 0) && ((*value > 0U) || (dropped > 0U)))
+    {
+        dropped = *value % 10U;
+        *value /= 10U;
+        shift++;
+    }
+    *value += (dropped >= HALF) ? 1U : 0U;
+    return CORELY_OK;
+}
+
+corely_status_t corely_json_get_milli(const corely_json_doc_t *doc, size_t index,
+                                      int64_t *thousandths)
+{
+    uint64_t value = 0U;
+
+    if (corely_json_type(doc, index) != CORELY_JSON_NUMBER)
+    {
+        return CORELY_E_INVALID;
+    }
+    size_t pos = token_start(doc, index);
+    bool negative = doc->text[pos] == '-';
+    decimal_t number = read_decimal(doc->text, pos + (negative ? 1U : 0U), token_end(doc, index));
+    corely_status_t status = shift_decimal(&number, &value);
+    if (status == CORELY_OK)
+    {
+        *thousandths = negative ? -(int64_t)value : (int64_t)value;
+    }
+    return status;
 }
 
 corely_status_t corely_json_get_bool(const corely_json_doc_t *doc, size_t index, bool *value)
