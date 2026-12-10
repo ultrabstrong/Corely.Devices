@@ -8,6 +8,7 @@ endforeach()
 list(APPEND CORELY_TESTS
     host/test_host_ble
     host/test_host_board
+    host/test_host_network
     host/test_host_storage
     sensors/test_bosch
     sensors/test_sampler
