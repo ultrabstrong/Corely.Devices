@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "corely/crc.h"
 #include "corely/ring.h"
 #include "corely/status.h"
 #include "fake_flash.h"
@@ -297,6 +298,47 @@ static void test_power_lost_at_any_moment_costs_only_what_was_being_written(void
     TEST_ASSERT_GREATER_THAN_UINT32(3U * FLASH_SECTORS * SLOTS, ring.next);
 }
 
+static void put_mark(uint32_t index, uint32_t before)
+{
+    uint8_t work[4U + RECORD];
+    uint8_t *record = &work[4];
+
+    memset(work, 0xFF, sizeof(work));
+    record[0] = 2U;
+    for (size_t i = 0U; i < 4U; i++)
+    {
+        work[i] = (uint8_t)(index >> (8U * i));
+        record[1U + i] = (uint8_t)(before >> (8U * i));
+    }
+    uint16_t crc = corely_crc16(work, sizeof(work) - 2U);
+    record[RECORD - 2U] = (uint8_t)(crc & 0xFFU);
+    record[RECORD - 1U] = (uint8_t)(crc >> 8U);
+    size_t at = CORELY_RING_HEADER_BYTES + ((size_t)index * RECORD);
+    memcpy(&flash_bytes[at], record, RECORD);
+    flash_programmed[at / FLASH_BLOCK] = true;
+    flash_programmed[(at / FLASH_BLOCK) + 1U] = true;
+}
+
+static void test_a_mark_past_its_own_place_is_ignored(void)
+{
+    const uint32_t places[] = {5U, 1000U, UINT32_MAX};
+    uint8_t value = 0U;
+
+    append_many(3U);
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_ring_consume(&ring, 1U));
+    for (size_t i = 0U; i < (sizeof(places) / sizeof(places[0])); i++)
+    {
+        put_mark(4U, places[i]);
+        reopen();
+        TEST_ASSERT_EQUAL_UINT32(1U, ring.start);
+        TEST_ASSERT_EQUAL(CORELY_OK, read_at(2U, &value));
+        TEST_ASSERT_EQUAL_UINT8(2U, value);
+    }
+    put_mark(4U, 4U);
+    reopen();
+    TEST_ASSERT_EQUAL_UINT32(5U, ring.start);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -306,6 +348,7 @@ int main(void)
     RUN_TEST(test_the_oldest_sector_goes_when_the_ring_is_full);
     RUN_TEST(test_every_sector_wears_the_same);
     RUN_TEST(test_what_is_consumed_stays_consumed);
+    RUN_TEST(test_a_mark_past_its_own_place_is_ignored);
     RUN_TEST(test_consuming_nothing_writes_nothing_and_past_the_end_is_invalid);
     RUN_TEST(test_clear_forgets_every_record_and_goes_on_from_there);
     RUN_TEST(test_a_record_changed_in_flash_is_missing);

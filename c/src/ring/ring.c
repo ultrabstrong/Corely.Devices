@@ -173,8 +173,11 @@ static corely_status_t find_mark(corely_ring_t *ring)
         if ((status == CORELY_OK) && (record[0] == KIND_MARK))
         {
             uint32_t before = get_u32(&record[1]);
-            raise_start(ring, (before == (index - 1U)) ? index : before);
-            return CORELY_OK;
+            if (before < index)
+            {
+                raise_start(ring, (before == (index - 1U)) ? index : before);
+                return CORELY_OK;
+            }
         }
     }
     return CORELY_OK;
