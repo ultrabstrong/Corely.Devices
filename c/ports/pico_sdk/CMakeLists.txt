@@ -10,39 +10,56 @@ dl_apply_warnings()
 set_target_properties(corely_devices PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
 
 set(CORELY_PICO_SOURCES
+    device.c
+    files.c
+    flash.c
     gpio.c
     i2c.c
     os.c
+    partition.c
     radio.c
     rand.c
     sha256.c
     sntp.c
+    store.c
     watchdog.c
     wifi.c
 )
-add_library(corely_port_pico STATIC ${CORELY_PICO_SOURCES})
+set(CORELY_LITTLEFS ${CMAKE_CURRENT_LIST_DIR}/../../third_party/littlefs)
+set(CORELY_LITTLEFS_SOURCES ${CORELY_LITTLEFS}/lfs.c ${CORELY_LITTLEFS}/lfs_util.c)
+add_library(corely_port_pico STATIC ${CORELY_PICO_SOURCES} ${CORELY_LITTLEFS_SOURCES})
+set_source_files_properties(${CORELY_LITTLEFS_SOURCES} PROPERTIES COMPILE_OPTIONS "-w")
 set_source_files_properties(${CORELY_PICO_SOURCES} PROPERTIES
     COMPILE_OPTIONS "${CORELY_WARNINGS}")
 set_target_properties(corely_port_pico PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
 target_include_directories(corely_port_pico PUBLIC include config ${CORELY_CORE_INCLUDE_DIRS})
 target_compile_definitions(corely_port_pico PUBLIC
+    PICO_FLASH_ASSUME_CORE1_SAFE=1
     PICO_RAND_ENTROPY_SRC_TRNG=1
 )
 target_include_directories(corely_port_pico SYSTEM PRIVATE
     $<TARGET_PROPERTY:FreeRTOS-Kernel,INTERFACE_INCLUDE_DIRECTORIES>
 )
+target_include_directories(corely_port_pico SYSTEM PRIVATE ${CORELY_LITTLEFS})
 target_compile_definitions(corely_port_pico PRIVATE
+    LFS_NO_ASSERT
+    LFS_NO_DEBUG
+    LFS_NO_ERROR
+    LFS_NO_MALLOC
+    LFS_NO_WARN
     $<TARGET_PROPERTY:FreeRTOS-Kernel,INTERFACE_COMPILE_DEFINITIONS>
 )
 target_link_libraries(corely_port_pico
     PRIVATE
         hardware_adc_headers
+        hardware_flash_headers
         hardware_gpio_headers
         hardware_i2c_headers
         hardware_irq_headers
         hardware_pwm_headers
         hardware_watchdog_headers
         pico_cyw43_arch_lwip_sys_freertos_headers
+        pico_flash_headers
         pico_mbedtls_headers
         pico_rand_headers
         pico_stdlib_headers
@@ -51,10 +68,12 @@ target_link_libraries(corely_port_pico
         FreeRTOS-Kernel-Heap3
         FreeRTOS-Kernel-Static
         hardware_adc
+        hardware_flash
         hardware_i2c
         hardware_pwm
         hardware_watchdog
         pico_cyw43_arch_lwip_sys_freertos
+        pico_flash
         pico_mbedtls_crypto
         pico_mbedtls_headers
         pico_rand

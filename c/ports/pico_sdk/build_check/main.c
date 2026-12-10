@@ -6,12 +6,16 @@
 #include "corely/pico/i2c.h"
 #include "corely/pico/os.h"
 #include "corely/pico/radio.h"
+#include "corely/port/device.h"
+#include "corely/port/flash.h"
 #include "corely/port/gpio.h"
 #include "corely/port/i2c.h"
 #include "corely/port/os.h"
 #include "corely/port/rand.h"
+#include "corely/port/store.h"
 #include "corely/port/watchdog.h"
 #include "corely/port/wifi.h"
+#include "corely/ring.h"
 #include "corely/status.h"
 #include "pico/stdlib.h"
 
@@ -39,6 +43,33 @@ static void on_wifi(void *context, const corely_wifi_event_t *event)
     }
 }
 
+static void check_flash(void)
+{
+    static corely_ring_t ring;
+    corely_ring_config_t config = {.record_bytes = 32U, .boot = 1U};
+    uint8_t payload[CORELY_RING_PAYLOAD_MAX] = {0};
+    uint8_t seed[CORELY_DEVICE_SEED_BYTES] = {0};
+    uint8_t mac[CORELY_DEVICE_MAC_BYTES] = {0};
+    uint32_t boots = 0U;
+    size_t length = 0U;
+
+    corely_status_t got = corely_store_get("boots", (uint8_t *)&boots, sizeof(boots), &length);
+    boots++;
+    corely_status_t set = corely_store_set("boots", (const uint8_t *)&boots, sizeof(boots));
+    corely_status_t gone = corely_store_erase("missing");
+    corely_status_t seeded = corely_device_seed(seed);
+    corely_status_t mac_status = corely_device_mac(mac);
+    corely_status_t status = corely_flash_open("held", &config.flash, &config.sectors);
+    status = (status == CORELY_OK) ? corely_ring_open(&ring, &config) : status;
+    status = (status == CORELY_OK) ? corely_ring_append(&ring, payload) : status;
+    printf("boot %lu: get %s, set %s, erase %s, seed %s starting %02x, mac %s, ring %s at %lu, "
+           "heap low %lu\n",
+           (unsigned long)boots, corely_status_name(got), corely_status_name(set),
+           corely_status_name(gone), corely_status_name(seeded), seed[0],
+           corely_status_name(mac_status), corely_status_name(status), (unsigned long)ring.next,
+           (unsigned long)corely_device_heap_low());
+}
+
 static void begin(void)
 {
     const corely_wifi_config_t wifi = {.callback = on_wifi};
@@ -48,6 +79,7 @@ static void begin(void)
 
     printf("radio %s, wifi %s, scan %s\n", corely_status_name(radio), corely_status_name(station),
            corely_status_name(scan));
+    check_flash();
     begun = true;
 }
 
