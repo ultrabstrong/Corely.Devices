@@ -6,6 +6,7 @@ set(CORELY_CORE_COMPONENTS
     bytes
     crc
     fmt
+    http
     json
     light
     log
@@ -27,6 +28,8 @@ set(CORELY_CORE_FILES
     bytes/bytes.c
     crc/crc.c
     fmt/fmt.c
+    http/reader.c
+    http/request.c
     json/reader.c
     json/validate.c
     json/writer.c
