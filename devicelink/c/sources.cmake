@@ -1,7 +1,9 @@
 set(DL_COMPONENTS
     dl_frame
     dl_identity
+    dl_link
     dl_nearby
+    dl_networks
     dl_request
     dl_session
     dl_setup
@@ -11,7 +13,9 @@ set(DL_COMPONENTS
 set(DL_FILES
     dl_frame/dl_frame.c
     dl_identity/dl_identity.c
+    dl_link/dl_link.c
     dl_nearby/dl_nearby.c
+    dl_networks/dl_networks.c
     dl_request/dl_request.c
     dl_session/dl_session.c
     dl_setup/dl_setup.c

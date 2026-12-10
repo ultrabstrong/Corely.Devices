@@ -124,6 +124,7 @@ typedef struct
     bool locked;
     bool passed;
     bool ending;
+    bool finished;
     char error[DL_SETUP_ERROR_MAX + 1U];
 } dl_setup_t;
 

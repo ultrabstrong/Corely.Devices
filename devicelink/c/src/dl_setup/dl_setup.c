@@ -337,6 +337,7 @@ static void tell_finished(dl_setup_t *setup, bool cancelled)
 {
     const dl_setup_hooks_t *hooks = &setup->config.hooks;
 
+    setup->finished = true;
     if (hooks->finished != NULL)
     {
         hooks->finished(hooks->context, cancelled);
@@ -686,6 +687,7 @@ void dl_setup_begin(dl_setup_t *setup, bool locked)
     setup->has_challenge = false;
     setup->passed = false;
     setup->ending = false;
+    setup->finished = false;
 }
 
 void dl_setup_end(dl_setup_t *setup)
@@ -805,7 +807,10 @@ dl_setup_step_t dl_setup_finish(dl_setup_t *setup)
     }
     if (setup->ending)
     {
-        dl_session_end(&setup->session);
+        if (setup->work.kind == DL_SETUP_WORK_HELLO)
+        {
+            dl_session_end(&setup->session);
+        }
         step = refuse(setup, is_ending);
     }
     else if (setup->work.kind == DL_SETUP_WORK_HELLO)
