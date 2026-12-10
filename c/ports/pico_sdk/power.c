@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "FreeRTOS.h"
+#include "boot/picoboot_constants.h"
 #include "corely/crc.h"
 #include "corely/pico/power.h"
 #include "corely/pico/radio.h"
@@ -20,8 +21,10 @@
 #include "hardware/structs/systick.h"
 #include "hardware/sync.h"
 #include "hardware/watchdog.h"
+#include "pico/bootrom.h"
 #include "pico/cyw43_arch.h"
 #include "pico/low_power.h"
+#include "restart.h"
 #include "task.h"
 
 #define WAKE_PINS 4U
@@ -296,6 +299,15 @@ void corely_power_sleep(const corely_sleep_t *sleep)
 void corely_power_restart(const char *reason)
 {
     leave_note(LEFT_TO_RESTART, reason);
+    reboot();
+}
+
+void pico_restart_into(uint32_t address, const char *reason)
+{
+    leave_note(LEFT_TO_RESTART, reason);
+    (void)save_and_disable_interrupts();
+    (void)rom_reboot(REBOOT2_FLAG_REBOOT_TYPE_FLASH_UPDATE | REBOOT2_FLAG_NO_RETURN_ON_SUCCESS, 1U,
+                     address, 0U);
     reboot();
 }
 

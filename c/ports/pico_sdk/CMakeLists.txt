@@ -17,6 +17,7 @@ set(CORELY_PICO_SOURCES
     https.c
     i2c.c
     os.c
+    ota.c
     partition.c
     power.c
     radio.c
@@ -67,6 +68,7 @@ target_link_libraries(corely_port_pico
         hardware_watchdog_headers
         pico_cyw43_arch_lwip_sys_freertos_headers
         pico_aon_timer_headers
+        pico_bootrom_headers
         pico_flash_headers
         pico_mbedtls_headers
         pico_rand_headers
@@ -83,6 +85,7 @@ target_link_libraries(corely_port_pico
         hardware_watchdog
         pico_cyw43_arch_lwip_sys_freertos
         pico_aon_timer
+        pico_bootrom
         pico_flash
         pico_low_power
         pico_mbedtls
