@@ -9,16 +9,20 @@ corely_apply_warnings()
 dl_apply_warnings()
 set_target_properties(corely_devices PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
 
-add_library(corely_port_pico STATIC
+set(CORELY_PICO_SOURCES
     gpio.c
     i2c.c
     os.c
+    radio.c
     rand.c
     sha256.c
+    sntp.c
     watchdog.c
+    wifi.c
 )
-set_source_files_properties(gpio.c i2c.c os.c rand.c sha256.c watchdog.c
-    PROPERTIES COMPILE_OPTIONS "${CORELY_WARNINGS}")
+add_library(corely_port_pico STATIC ${CORELY_PICO_SOURCES})
+set_source_files_properties(${CORELY_PICO_SOURCES} PROPERTIES
+    COMPILE_OPTIONS "${CORELY_WARNINGS}")
 set_target_properties(corely_port_pico PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
 target_include_directories(corely_port_pico PUBLIC include config ${CORELY_CORE_INCLUDE_DIRS})
 target_compile_definitions(corely_port_pico PUBLIC
@@ -38,6 +42,7 @@ target_link_libraries(corely_port_pico
         hardware_irq_headers
         hardware_pwm_headers
         hardware_watchdog_headers
+        pico_cyw43_arch_lwip_sys_freertos_headers
         pico_mbedtls_headers
         pico_rand_headers
         pico_stdlib_headers
@@ -49,6 +54,7 @@ target_link_libraries(corely_port_pico
         hardware_i2c
         hardware_pwm
         hardware_watchdog
+        pico_cyw43_arch_lwip_sys_freertos
         pico_mbedtls_crypto
         pico_mbedtls_headers
         pico_rand

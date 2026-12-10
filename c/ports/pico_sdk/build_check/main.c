@@ -1,14 +1,17 @@
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 
 #include "corely/pico/i2c.h"
 #include "corely/pico/os.h"
+#include "corely/pico/radio.h"
 #include "corely/port/gpio.h"
 #include "corely/port/i2c.h"
 #include "corely/port/os.h"
 #include "corely/port/rand.h"
 #include "corely/port/watchdog.h"
+#include "corely/port/wifi.h"
 #include "corely/status.h"
 #include "pico/stdlib.h"
 
@@ -16,14 +19,44 @@
 #define PERIOD_MS 1000U
 #define WATCHDOG_MS 8000U
 #define BATTERY_PIN 26U
+#define NETWORKS 8U
 
 static corely_os_task_t task;
 static uint64_t stack[STACK_BYTES / sizeof(uint64_t)];
 static corely_os_timer_t timer;
 static uint32_t missed;
+static bool begun;
+static corely_wifi_network_t networks[NETWORKS];
+
+static void on_wifi(void *context, const corely_wifi_event_t *event)
+{
+    (void)context;
+    printf("wifi signal %d with %u\n", (int)event->signal, (unsigned)event->count);
+    for (size_t i = 0U; (event->signal == CORELY_WIFI_SCANNED) && (i < event->count); i++)
+    {
+        printf("  network of %u letters, %d dBm, %s\n", (unsigned)networks[i].length,
+               networks[i].rssi, networks[i].open ? "open" : "locked");
+    }
+}
+
+static void begin(void)
+{
+    const corely_wifi_config_t wifi = {.callback = on_wifi};
+    corely_status_t radio = corely_pico_radio_start();
+    corely_status_t station = corely_wifi_init(&wifi);
+    corely_status_t scan = corely_wifi_scan(networks, NETWORKS);
+
+    printf("radio %s, wifi %s, scan %s\n", corely_status_name(radio), corely_status_name(station),
+           corely_status_name(scan));
+    begun = true;
+}
 
 static void report(void *argument)
 {
+    if (!begun)
+    {
+        begin();
+    }
     uint8_t bytes[4] = {0};
     uint32_t millivolts = 0U;
     corely_status_t random = corely_rand_fill(bytes, sizeof(bytes));
