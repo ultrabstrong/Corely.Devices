@@ -3,6 +3,8 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
+import 'sealed.dart';
+
 abstract class SetupLink {
   Future<void> send(String line);
 
@@ -28,7 +30,7 @@ class LineAssembler {
   }
 }
 
-enum SetupFailure { unreachable, refused, silent, closed, badReply }
+enum SetupFailure { unreachable, refused, silent, closed, badReply, untrusted }
 
 class SetupException implements Exception {
   const SetupException(this.failure, this.op, this.message, {this.code});
@@ -51,7 +53,11 @@ class Hello {
     this.settingsId,
     this.challenge,
     this.link = 1,
+    this.share,
+    this.session,
   });
+
+  static const sealedLink = 3;
 
   final String mac;
   final String publicKey;
@@ -62,6 +68,10 @@ class Hello {
   final String? settingsId;
   final String? challenge;
   final int link;
+  final String? share;
+  final String? session;
+
+  bool get offersSeal => link >= sealedLink && challenge != null && share != null && session != null;
 
   bool get needsNearbyPass => challenge != null;
 
@@ -75,6 +85,8 @@ class Hello {
     settingsId: json['settings_id'] as String?,
     challenge: json['challenge'] as String?,
     link: (json['link'] as int?) ?? 1,
+    share: json['share'] as String?,
+    session: json['session'] as String?,
   );
 }
 
@@ -162,6 +174,8 @@ class SetupClient {
   late final StreamSubscription<String> _subscription;
   Timer? _keepAlive;
   bool _stopped = false;
+  bool _sealing = false;
+  SealedSession? _session;
   final _waiting = <_Waiting>[];
   static final Map<String, Object?> _silence = {};
 
@@ -170,7 +184,7 @@ class SetupClient {
     _keepAlive?.cancel();
     if (every == null || _stopped) return;
     _keepAlive = Timer(every, () {
-      if (_waiting.isEmpty) {
+      if (_waiting.isEmpty && !_sealing) {
         unawaited(request('status').then((_) {}, onError: (Object _) {}));
       } else {
         _scheduleKeepAlive();
@@ -184,6 +198,8 @@ class SetupClient {
   }
 
   bool get isOpen => !_stopped;
+
+  bool get isSealed => _session != null;
 
   void _linkEnded() {
     _stopKeepAlive();
@@ -205,13 +221,18 @@ class SetupClient {
 
   static const maxRequestId = 255;
 
-  void _onLine(String line) {
+  void _onLine(String received) {
     Map<String, Object?>? reply;
+    if (_stopped) return;
     try {
+      final line = _session?.open(received) ?? received;
       final decoded = jsonDecode(line);
       if (decoded is Map<String, Object?>) reply = decoded;
     } on FormatException {
       reply = null;
+    } on SealException {
+      unawaited(close().then((_) {}, onError: (Object _) {}));
+      return;
     }
     if (reply == null) return;
     final op = reply['op'];
@@ -233,7 +254,8 @@ class SetupClient {
     _waiting.add(waiting);
     _scheduleKeepAlive();
     try {
-      await link.send(jsonEncode({'op': op, 'id': ?id, ...fields})).timeout(timeout);
+      final line = jsonEncode({'op': op, 'id': ?id, ...fields});
+      await link.send(_session?.seal(line) ?? line).timeout(timeout);
     } on TimeoutException {
       _waiting.remove(waiting);
       throw SetupException(SetupFailure.silent, op, 'the device stopped taking messages');
@@ -271,6 +293,38 @@ class SetupClient {
   }
 
   Future<Hello> hello() => ask('hello', const {}, Hello.fromJson);
+
+  Future<Hello> seal(Future<String?> Function(Hello hello) trustedKey) async {
+    if (!requestIds) throw StateError('a sealed session needs request ids');
+    final offer = SealOffer();
+    _sealing = true;
+    try {
+      final hello = await ask('hello', {'share': offer.share}, Hello.fromJson);
+      if (hello.offersSeal) _session = await _agree(offer, hello, trustedKey);
+      return hello;
+    } finally {
+      _sealing = false;
+    }
+  }
+
+  Future<SealedSession> _agree(SealOffer offer, Hello hello, Future<String?> Function(Hello hello) trustedKey) async {
+    try {
+      final key = await trustedKey(hello);
+      if (key == null) throw const SealException('nobody vouches for this device');
+      return offer.accept(
+        challenge: hello.challenge!,
+        deviceShare: hello.share!,
+        session: hello.session!,
+        publicKey: key,
+      );
+    } on SealException catch (e) {
+      await close();
+      throw SetupException(SetupFailure.untrusted, 'hello', e.message);
+    } on Object {
+      await close();
+      rethrow;
+    }
+  }
 
   Future<List<WifiNetwork>> networks() => ask('networks', const {}, (r) => WifiNetwork.listFromJson(r['networks']));
 
