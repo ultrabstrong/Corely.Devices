@@ -1,0 +1,2 @@
+ {"op":"hello","id":1}
+{"op":"nearby","id":2,"pass":{"mac":"28cdc1a700a7","challenge":"07070707070707070707070707070707","expires":1765000300,"signature":"AAAA"}}

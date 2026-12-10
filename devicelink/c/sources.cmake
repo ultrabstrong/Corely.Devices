@@ -4,6 +4,7 @@ set(DL_COMPONENTS
     dl_nearby
     dl_request
     dl_session
+    dl_setup
     dl_text
 )
 
@@ -13,6 +14,7 @@ set(DL_FILES
     dl_nearby/dl_nearby.c
     dl_request/dl_request.c
     dl_session/dl_session.c
+    dl_setup/dl_setup.c
     dl_text/dl_text.c
 )
 
