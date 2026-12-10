@@ -166,6 +166,16 @@ static void test_a_position_past_the_end_is_the_end_and_one_before_the_start_is_
                   "{\"before\":3999999999}");
 }
 
+static void test_empty_lines_are_left_out(void)
+{
+    use("\n\none\n\n\ntwo\n\n");
+    assert_answer("{\"op\":\"log\",\"ok\":true,\"id\":1,\"lines\":[\"one\",\"two\"],"
+                  "\"next\":null}",
+                  "{}");
+    use("\n\n");
+    assert_answer("{\"op\":\"log\",\"ok\":true,\"id\":1,\"lines\":[],\"next\":null}", "{}");
+}
+
 static void test_a_line_still_being_written_is_shown(void)
 {
     use("one\ntw");
@@ -285,6 +295,7 @@ int main(void)
     RUN_TEST(test_an_empty_log_has_no_lines);
     RUN_TEST(test_a_log_that_cannot_be_read_says_so);
     RUN_TEST(test_a_position_past_the_end_is_the_end_and_one_before_the_start_is_empty);
+    RUN_TEST(test_empty_lines_are_left_out);
     RUN_TEST(test_a_line_still_being_written_is_shown);
     RUN_TEST(test_bytes_that_are_not_text_are_marked);
     RUN_TEST(test_a_whole_log_is_read_page_by_page);

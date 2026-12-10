@@ -4,10 +4,14 @@ set(CORELY_CORE_COMPONENTS
     bootguard
     button
     bytes
+    crc
     fmt
     json
     light
     log
+    logring
+    record
+    ring
     sensors
     sign
     status
@@ -21,12 +25,16 @@ set(CORELY_CORE_FILES
     bootguard/bootguard.c
     button/button.c
     bytes/bytes.c
+    crc/crc.c
     fmt/fmt.c
     json/reader.c
     json/validate.c
     json/writer.c
     light/light.c
     log/log.c
+    logring/logring.c
+    record/record.c
+    ring/ring.c
     sensors/bosch.c
     sensors/gas_index.c
     sensors/sampler.c

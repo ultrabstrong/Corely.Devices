@@ -131,6 +131,11 @@ static void pick_lines(const dl_log_t *log, const request_t *request, page_t *pa
     {
         size_t used = 0U;
         line_t line = line_before(log, page);
+        if (line.length == 0U)
+        {
+            page->at = line.at;
+            continue;
+        }
         size_t fits = fitting(&log->page[line.at], line.length, page->room, &used);
         if ((used > page->room) || ((fits < line.length) && (page->count > 0U)))
         {
