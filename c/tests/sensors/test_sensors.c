@@ -10,6 +10,7 @@
 #define VECTORS (sizeof(gas_vectors) / sizeof(gas_vectors[0]))
 #define STEADY_RAW 1337U
 #define STEADY_SAMPLES 201U
+#define DAY_SAMPLES 86400U
 
 static corely_gas_index_t gas;
 
@@ -49,12 +50,12 @@ static void test_gas_index_voc_matches_sensirions_vectors_within_one(void)
     }
 }
 
-static int32_t steady(corely_gas_kind_t kind)
+static int32_t steady(corely_gas_kind_t kind, uint32_t samples)
 {
     int32_t index = 0;
 
     TEST_ASSERT_EQUAL(CORELY_OK, corely_gas_index_init(&gas, kind));
-    for (uint32_t i = 0U; i < STEADY_SAMPLES; i++)
+    for (uint32_t i = 0U; i < samples; i++)
     {
         (void)corely_gas_index_process(&gas, STEADY_RAW, &index);
     }
@@ -63,8 +64,14 @@ static int32_t steady(corely_gas_kind_t kind)
 
 static void test_gas_index_settles_where_sensirion_says_for_a_steady_signal(void)
 {
-    TEST_ASSERT_EQUAL_INT32(100, steady(CORELY_GAS_VOC));
-    TEST_ASSERT_EQUAL_INT32(1, steady(CORELY_GAS_NOX));
+    TEST_ASSERT_EQUAL_INT32(100, steady(CORELY_GAS_VOC, STEADY_SAMPLES));
+    TEST_ASSERT_EQUAL_INT32(1, steady(CORELY_GAS_NOX, STEADY_SAMPLES));
+}
+
+static void test_gas_index_holds_through_a_day_of_a_steady_signal(void)
+{
+    TEST_ASSERT_EQUAL_INT32(100, steady(CORELY_GAS_VOC, DAY_SAMPLES));
+    TEST_ASSERT_EQUAL_INT32(1, steady(CORELY_GAS_NOX, DAY_SAMPLES));
 }
 
 static void test_gas_index_state_round_trips_for_voc(void)
@@ -73,7 +80,7 @@ static void test_gas_index_state_round_trips_for_voc(void)
     corely_gas_state_t again = {0, 0};
     corely_gas_index_t other;
 
-    (void)steady(CORELY_GAS_VOC);
+    (void)steady(CORELY_GAS_VOC, STEADY_SAMPLES);
     TEST_ASSERT_EQUAL(CORELY_OK, corely_gas_index_get_state(&gas, &state));
     TEST_ASSERT_EQUAL(CORELY_OK, corely_gas_index_init(&other, CORELY_GAS_VOC));
     TEST_ASSERT_EQUAL(CORELY_OK, corely_gas_index_set_state(&other, &state));
@@ -104,6 +111,7 @@ int main(void)
     UNITY_BEGIN();
     RUN_TEST(test_gas_index_voc_matches_sensirions_vectors_within_one);
     RUN_TEST(test_gas_index_settles_where_sensirion_says_for_a_steady_signal);
+    RUN_TEST(test_gas_index_holds_through_a_day_of_a_steady_signal);
     RUN_TEST(test_gas_index_state_round_trips_for_voc);
     RUN_TEST(test_gas_index_refuses_bad_arguments_and_nox_state);
     return UNITY_END();

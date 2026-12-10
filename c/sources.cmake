@@ -67,6 +67,12 @@ set(CORELY_THIRD_PARTY_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/third_party/sht4x/sht4x_i2c.c"
 )
 
+if(NOT CMAKE_BUILD_EARLY_EXPANSION)
+    set_source_files_properties(
+        "${CMAKE_CURRENT_LIST_DIR}/third_party/sensirion_gas_index/sensirion_gas_index_algorithm.c"
+        PROPERTIES COMPILE_FLAGS "-fwrapv -fno-sanitize=signed-integer-overflow")
+endif()
+
 set(CORELY_HOST_PORT_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/ports/host/ble.c"
     "${CMAKE_CURRENT_LIST_DIR}/ports/host/device.c"
