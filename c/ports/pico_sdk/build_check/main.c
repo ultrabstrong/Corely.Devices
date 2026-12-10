@@ -5,18 +5,22 @@
 
 #include "corely/pico/i2c.h"
 #include "corely/pico/os.h"
+#include "corely/pico/power.h"
 #include "corely/pico/radio.h"
 #include "corely/port/device.h"
 #include "corely/port/flash.h"
 #include "corely/port/gpio.h"
 #include "corely/port/i2c.h"
 #include "corely/port/os.h"
+#include "corely/port/power.h"
 #include "corely/port/rand.h"
 #include "corely/port/store.h"
 #include "corely/port/watchdog.h"
 #include "corely/port/wifi.h"
 #include "corely/ring.h"
 #include "corely/status.h"
+#include "hardware/gpio.h"
+#include "hardware/pwm.h"
 #include "pico/stdlib.h"
 
 #define STACK_BYTES 4096U
@@ -24,12 +28,17 @@
 #define WATCHDOG_MS 8000U
 #define BATTERY_PIN 26U
 #define NETWORKS 8U
+#define STAGES 24U
+#define WAKE_PIN 22U
+#define UP_MS 2500U
+#define SLEEP_MS 5000U
 
 static corely_os_task_t task;
 static uint64_t stack[STACK_BYTES / sizeof(uint64_t)];
 static corely_os_timer_t timer;
 static uint32_t missed;
 static bool begun;
+static uint32_t CORELY_PICO_KEPT(kept_count);
 static corely_wifi_network_t networks[NETWORKS];
 
 static void on_wifi(void *context, const corely_wifi_event_t *event)
@@ -70,6 +79,79 @@ static void check_flash(void)
            (unsigned long)corely_device_heap_low());
 }
 
+static void show_power(void)
+{
+    static const char *const names[] = {"power_on",   "brownout", "panic", "watchdog",
+                                        "deep_sleep", "restart",  "other"};
+    corely_crash_t crash;
+
+    printf("reset %s, reason '%s', woken by %08lx, usb %d, kept %lu\n", names[corely_power_reset()],
+           corely_power_reason(), (unsigned long)corely_power_woken_by(), (int)corely_power_usb(),
+           (unsigned long)kept_count);
+    if (corely_power_crash(&crash))
+    {
+        printf("  crash in %s at %08lx, %u frames, first %08lx\n", crash.task,
+               (unsigned long)crash.address, (unsigned)crash.frame_count,
+               (unsigned long)crash.frames[0]);
+        corely_power_forget_crash();
+    }
+    kept_count++;
+}
+
+static void end_stage(uint32_t stage)
+{
+    const corely_sleep_t sleep = {.duration_ms = SLEEP_MS};
+    volatile uint32_t *const nowhere = (volatile uint32_t *)0xF0000000U;
+
+    switch (stage % STAGES)
+    {
+        case 0U:
+            corely_power_restart("asked to");
+            break;
+        case 1U:
+            *nowhere = 1U;
+            break;
+        case 2U:
+            panic("on purpose");
+            break;
+        case 3U:
+        case 4U:
+            corely_power_sleep(&sleep);
+            break;
+        case 5U:
+            gpio_init(WAKE_PIN);
+            gpio_pull_down(WAKE_PIN);
+            gpio_put(WAKE_PIN, false);
+            gpio_set_dir(WAKE_PIN, true);
+            corely_power_sleep(
+                &(corely_sleep_t){.duration_ms = 4U * SLEEP_MS, .wake_on_low = 1UL << WAKE_PIN});
+            break;
+        case 6U:
+            gpio_init(WAKE_PIN);
+            gpio_pull_up(WAKE_PIN);
+            sleep_ms(1U);
+            corely_power_sleep(
+                &(corely_sleep_t){.duration_ms = SLEEP_MS, .wake_on_low = 1UL << WAKE_PIN});
+            break;
+        case 7U:
+            for (;;)
+            {
+                tight_loop_contents();
+            }
+        default:
+            gpio_init(WAKE_PIN);
+            gpio_set_function(WAKE_PIN, GPIO_FUNC_PWM);
+            gpio_set_input_enabled(WAKE_PIN, true);
+            pwm_set_wrap(pwm_gpio_to_slice_num(WAKE_PIN), 15000U + (stage * 1777U));
+            pwm_set_gpio_level(WAKE_PIN, 400U);
+            pwm_set_output_polarity(pwm_gpio_to_slice_num(WAKE_PIN), true, true);
+            pwm_set_enabled(pwm_gpio_to_slice_num(WAKE_PIN), true);
+            corely_power_sleep(
+                &(corely_sleep_t){.duration_ms = SLEEP_MS, .wake_on_low = 1UL << WAKE_PIN});
+            break;
+    }
+}
+
 static void begin(void)
 {
     const corely_wifi_config_t wifi = {.callback = on_wifi};
@@ -80,6 +162,7 @@ static void begin(void)
     printf("radio %s, wifi %s, scan %s\n", corely_status_name(radio), corely_status_name(station),
            corely_status_name(scan));
     check_flash();
+    show_power();
     begun = true;
 }
 
@@ -97,6 +180,10 @@ static void report(void *argument)
 
     (void)argument;
     corely_watchdog_feed();
+    if (corely_now_ms() > UP_MS)
+    {
+        end_stage(kept_count);
+    }
     printf("%lu ms, random %s %02x%02x%02x%02x, adc %s %lu mV, bus %s, missed %lu\n",
            (unsigned long)corely_now_ms(), corely_status_name(random), bytes[0], bytes[1], bytes[2],
            bytes[3], corely_status_name(adc), (unsigned long)millivolts,
