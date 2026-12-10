@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 import time
 
@@ -54,6 +55,15 @@ async def sizes(rig):
 		for size in (1, 100, 200, 300, PAD_BYTES):
 			assert (await link.ask("status", pad="x" * size))["ok"]
 		assert (await link.ask("log", lines=60))["ok"]
+
+
+async def long_answer(rig):
+	async with rig.phone() as link:
+		await rig.open(link)
+		began = time.monotonic()
+		answer = await link.ask("log", lines=60)
+		assert answer["ok"]
+		print("an answer of {} bytes, sealed, took {:.2f} s".format(len(json.dumps(answer)), time.monotonic() - began), flush=True)
 
 
 async def vanishes(rig):
@@ -157,5 +167,5 @@ async def stalls_mid_session(rig):
 
 QUICK = (answers, sizes, vanishes, vanishes_mid_request, vanishes_mid_answer, tampered, replayed, reordered,
 	unsealed, garbled, reconnects)
-SLOW = (one_phone, bonding, resets_mid_session, stalls_mid_session)
+SLOW = (long_answer, one_phone, bonding, resets_mid_session, stalls_mid_session)
 ALL = {scenario.__name__: scenario for scenario in QUICK + SLOW}

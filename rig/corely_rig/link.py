@@ -18,6 +18,7 @@ class Link:
 		self._buffer = b""
 		self._lines = asyncio.Queue()
 		self._id = 0
+		self.sent = []
 		self.gone = gone
 		self.session = None
 		self.hello = None
@@ -29,6 +30,7 @@ class Link:
 
 	async def send_line(self, line, pieces=None):
 		data = line + b"\n"
+		self.sent.append(data)
 		parts = [data[i:i + self._piece_bytes] for i in range(0, len(data), self._piece_bytes)]
 		for part in parts[:pieces]:
 			try:

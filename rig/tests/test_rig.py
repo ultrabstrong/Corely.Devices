@@ -61,6 +61,11 @@ class LinkTests(unittest.IsolatedAsyncioTestCase):
 		await self.link.send_line(b"a" * 45)
 		self.assertEqual([len(part) for part in self.written], [20, 20, 6])
 
+	async def test_every_line_sent_is_kept(self):
+		await self.link.send_line(b"one")
+		await self.link.send_line(b"two", pieces=0)
+		self.assertEqual(self.link.sent, [b"one\n", b"two\n"])
+
 	async def test_an_answer_in_pieces_is_put_together(self):
 		self.link.received(b'{"op":"status",')
 		self.link.received(b'"id":1}\n')

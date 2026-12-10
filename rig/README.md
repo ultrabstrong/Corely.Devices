@@ -16,6 +16,8 @@ python -m corely_rig --product <module> --prefix <name> --soak 1000   # the quic
 | `public_key()` | the device key the API holds for this board, in Base64, or None to take the one the board gives |
 | `async unlock(link)` | unlocks a link on a listening board, usually with a nearby pass for `link.hello["challenge"]` |
 
+It may also have `SCENARIOS`, a tuple of `async` functions that take the `Rig`, for what only that product does.
+
 The board must already be paired and listening, and run an image whose USB console answers these keys:
 
 | Key | Does |

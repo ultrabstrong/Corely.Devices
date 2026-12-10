@@ -12,9 +12,10 @@ HEAP_DRIFT_BYTES = 2048
 RASPBERRY_PI = 0x2E8A
 
 
-async def attempt(rig, name):
+async def attempt(rig, scenario):
+	name = scenario.__name__
 	try:
-		await ALL[name](rig)
+		await scenario(rig)
 	except Exception:
 		print("FAIL {}\n{}".format(name, traceback.format_exc()), flush=True)
 		return False
@@ -23,11 +24,9 @@ async def attempt(rig, name):
 
 async def soak(rig, cycles):
 	failed = 0
-	names = [scenario.__name__ for scenario in QUICK]
 	before = None
 	for cycle in range(cycles):
-		name = names[cycle % len(names)]
-		failed += not await attempt(rig, name)
+		failed += not await attempt(rig, QUICK[cycle % len(QUICK)])
 		if cycle % 50 == 49:
 			heap = await asyncio.to_thread(rig.console.heap)
 			before = before or heap
@@ -40,14 +39,18 @@ async def soak(rig, cycles):
 
 async def run(args):
 	module = importlib.import_module(args.product)
+	known = {**ALL, **{scenario.__name__: scenario for scenario in getattr(module, "SCENARIOS", ())}}
+	unknown = [name for name in args.scenarios if name not in known]
+	if unknown:
+		raise SystemExit("No scenario called {}: the rig has {}".format(", ".join(unknown), ", ".join(known)))
 	console = Console(args.vendor)
 	rig = Rig(Finder(args.prefix), console, module.public_key(), module.unlock)
 	try:
 		if args.soak:
 			return await soak(rig, args.soak)
 		failed = 0
-		for name in args.scenarios or ALL:
-			passed = await attempt(rig, name)
+		for name in args.scenarios or known:
+			passed = await attempt(rig, known[name])
 			print("{} {}".format("pass" if passed else "FAIL", name), flush=True)
 			failed += not passed
 		return failed
@@ -57,7 +60,7 @@ async def run(args):
 
 def main():
 	parser = argparse.ArgumentParser(description="Drive a board's Bluetooth link from this PC.")
-	parser.add_argument("scenarios", nargs="*", choices=[[], *ALL], help="every one if left out")
+	parser.add_argument("scenarios", nargs="*", help="every one if left out")
 	parser.add_argument("--product", required=True, help="a module with public_key() and async unlock(link)")
 	parser.add_argument("--prefix", required=True, help="how the board's advertised name starts")
 	parser.add_argument("--vendor", type=lambda text: int(text, 0), default=RASPBERRY_PI, help="the console's USB vendor id")
