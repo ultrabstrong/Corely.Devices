@@ -11,7 +11,7 @@ add_custom_command(
 )
 add_custom_target(dl_conformance DEPENDS ${CASES_HEADER})
 
-foreach(component IN LISTS DL_COMPONENTS)
+foreach(component IN LISTS DL_COMPONENTS ITEMS versions)
     set(target "test_${component}")
     add_executable(${target} ${CMAKE_CURRENT_SOURCE_DIR}/${component}/${target}.c)
     add_dependencies(${target} dl_conformance)
