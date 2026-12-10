@@ -19,6 +19,7 @@ corely_status_t corely_pico_radio_start(void)
     {
         return CORELY_E_IO;
     }
+    cyw43_arch_enable_sta_mode();
     ready = true;
     return CORELY_OK;
 }
