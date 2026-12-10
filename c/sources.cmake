@@ -1,5 +1,6 @@
 set(CORELY_CORE_COMPONENTS
     ao
+    base64
     bootguard
     button
     bytes
@@ -16,6 +17,7 @@ set(CORELY_CORE_COMPONENTS
 
 set(CORELY_CORE_FILES
     ao/ao.c
+    base64/base64.c
     bootguard/bootguard.c
     button/button.c
     bytes/bytes.c
