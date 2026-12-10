@@ -1,11 +1,19 @@
 set(DL_COMPONENTS
     dl_frame
+    dl_identity
+    dl_nearby
+    dl_request
     dl_session
+    dl_text
 )
 
 set(DL_FILES
     dl_frame/dl_frame.c
+    dl_identity/dl_identity.c
+    dl_nearby/dl_nearby.c
+    dl_request/dl_request.c
     dl_session/dl_session.c
+    dl_text/dl_text.c
 )
 
 set(DL_SOURCES "")
