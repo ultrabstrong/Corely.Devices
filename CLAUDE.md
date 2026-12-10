@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Part of the Corely suite: reusable code for small connected devices. `c/` holds the portable C components and their platform ports, `micropython/` is Corely.MicroPython, and `devicelink/` is the device link protocol with its .NET, MicroPython and Dart implementations. `micropython/CLAUDE.md` and `devicelink/CLAUDE.md` hold the rules for those folders; this file holds the rules for the repository and for the C code.
+Part of the Corely suite: reusable code for small connected devices. `c/` holds the portable C components and their platform ports, `micropython/` is Corely.MicroPython, and `devicelink/` is the device link protocol with its .NET, MicroPython and Dart implementations. `rig/` drives real boards over Bluetooth (`rig/README.md`). `micropython/CLAUDE.md` and `devicelink/CLAUDE.md` hold the rules for those folders; this file holds the rules for the repository and for the C code.
 
 Corely is reserved for reusable packages: product code and product names stay out of it.
 

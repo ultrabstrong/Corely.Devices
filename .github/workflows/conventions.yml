@@ -33,3 +33,21 @@ jobs:
       - name: Corely.DeviceLink versions
         working-directory: devicelink
         run: bash scripts/check-package-versions.sh
+
+  rig:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: The rig's own tests
+        run: |
+          pip install -r rig/requirements.txt
+          python -m unittest discover -s rig/tests
