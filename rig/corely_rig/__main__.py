@@ -39,7 +39,7 @@ async def soak(rig, cycles):
 
 async def run(args):
 	module = importlib.import_module(args.product)
-	known = {**ALL, **{scenario.__name__: scenario for scenario in getattr(module, "SCENARIOS", ())}}
+	known = {**{scenario.__name__: scenario for scenario in getattr(module, "SCENARIOS", ())}, **ALL}
 	unknown = [name for name in args.scenarios if name not in known]
 	if unknown:
 		raise SystemExit("No scenario called {}: the rig has {}".format(", ".join(unknown), ", ".join(known)))
