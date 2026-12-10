@@ -31,6 +31,14 @@ RUN git clone --depth 1 --branch ${PICOTOOL_VERSION} https://github.com/raspberr
     && cmake --install /tmp/picotool/build \
     && rm -rf /tmp/picotool
 
+ARG FREERTOS_COMMIT=4f7299d6ea746b27a9dd19e87af568e34bd65b15
+
+RUN git init --quiet /opt/freertos-kernel \
+    && git -C /opt/freertos-kernel fetch --depth 1 https://github.com/raspberrypi/FreeRTOS-Kernel.git ${FREERTOS_COMMIT} \
+    && git -C /opt/freertos-kernel checkout --quiet FETCH_HEAD
+
+ENV FREERTOS_KERNEL_PATH=/opt/freertos-kernel
+
 RUN git config --system --add safe.directory '*'
 
 WORKDIR /work

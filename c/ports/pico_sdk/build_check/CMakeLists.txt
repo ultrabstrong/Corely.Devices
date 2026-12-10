@@ -7,6 +7,7 @@ include($ENV{PICO_SDK_PATH}/pico_sdk_init.cmake)
 project(corely_devices_build_check C CXX ASM)
 
 pico_sdk_init()
+include($ENV{FREERTOS_KERNEL_PATH}/portable/ThirdParty/GCC/RP2350_ARM_NTZ/FreeRTOS_Kernel_import.cmake)
 
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/.. corely_devices)
 

@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 build=c/build/host
-mapfile -t ours < <(find c/include c/src c/tests c/fuzz devicelink/c -name '*.[ch]' | sort)
+mapfile -t ours < <(find c/include c/port c/ports c/src c/tests c/fuzz devicelink/c -not -path "*/build/*" -name '*.[ch]' | sort)
 mapfile -t core < <(find c/src devicelink/c/src -name '*.c' | sort)
 
 echo "== layout"

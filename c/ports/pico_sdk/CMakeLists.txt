@@ -8,3 +8,50 @@ target_compile_definitions(corely_devices PUBLIC ${CORELY_DEFINITIONS})
 corely_apply_warnings()
 dl_apply_warnings()
 set_target_properties(corely_devices PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+
+add_library(corely_port_pico STATIC
+    gpio.c
+    i2c.c
+    os.c
+    rand.c
+    sha256.c
+    watchdog.c
+)
+set_source_files_properties(gpio.c i2c.c os.c rand.c sha256.c watchdog.c
+    PROPERTIES COMPILE_OPTIONS "${CORELY_WARNINGS}")
+set_target_properties(corely_port_pico PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
+target_include_directories(corely_port_pico PUBLIC include config ${CORELY_CORE_INCLUDE_DIRS})
+target_compile_definitions(corely_port_pico PUBLIC
+    PICO_RAND_ENTROPY_SRC_TRNG=1
+)
+target_include_directories(corely_port_pico SYSTEM PRIVATE
+    $<TARGET_PROPERTY:FreeRTOS-Kernel,INTERFACE_INCLUDE_DIRECTORIES>
+)
+target_compile_definitions(corely_port_pico PRIVATE
+    $<TARGET_PROPERTY:FreeRTOS-Kernel,INTERFACE_COMPILE_DEFINITIONS>
+)
+target_link_libraries(corely_port_pico
+    PRIVATE
+        hardware_adc_headers
+        hardware_gpio_headers
+        hardware_i2c_headers
+        hardware_irq_headers
+        hardware_pwm_headers
+        hardware_watchdog_headers
+        pico_mbedtls_headers
+        pico_rand_headers
+        pico_stdlib_headers
+    INTERFACE
+        $<LINK_ONLY:corely_devices>
+        FreeRTOS-Kernel-Heap3
+        FreeRTOS-Kernel-Static
+        hardware_adc
+        hardware_i2c
+        hardware_pwm
+        hardware_watchdog
+        pico_mbedtls_crypto
+        pico_mbedtls_headers
+        pico_rand
+        pico_stdlib
+)
+target_link_libraries(corely_devices INTERFACE corely_port_pico)
