@@ -224,6 +224,56 @@ static void test_image_check_finishes_once_and_refuses_bad_arguments(void)
     TEST_ASSERT_EQUAL(CORELY_E_INVALID, corely_image_finish(NULL));
 }
 
+static void test_a_release_never_tried_is_allowed(void)
+{
+    const corely_trials_t trials = {0};
+
+    TEST_ASSERT_TRUE(corely_trials_allow(&trials, "1.0.0", 0));
+    TEST_ASSERT_TRUE(corely_trials_allow(&trials, "", 0));
+}
+
+static void test_a_failed_release_waits_a_day_then_three_then_for_another(void)
+{
+    const int64_t day = 86400;
+    corely_trials_t trials = {0};
+
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_trials_fail(&trials, "1.0.0", 1000));
+    TEST_ASSERT_FALSE(corely_trials_allow(&trials, "1.0.0", 999 + day));
+    TEST_ASSERT_TRUE(corely_trials_allow(&trials, "1.0.0", 1000 + day));
+    TEST_ASSERT_TRUE(corely_trials_allow(&trials, "1.0.1", 1000));
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_trials_fail(&trials, "1.0.0", 2000));
+    TEST_ASSERT_FALSE(corely_trials_allow(&trials, "1.0.0", 1999 + (3 * day)));
+    TEST_ASSERT_TRUE(corely_trials_allow(&trials, "1.0.0", 2000 + (3 * day)));
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_trials_fail(&trials, "1.0.0", 3000));
+    TEST_ASSERT_FALSE(corely_trials_allow(&trials, "1.0.0", 3000 + (1000 * day)));
+    TEST_ASSERT_TRUE(corely_trials_allow(&trials, "1.0.0+b", 3000));
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_trials_fail(&trials, "1.0.0", 4000));
+    TEST_ASSERT_EQUAL_UINT8(CORELY_TRIALS_MAX, trials.failed);
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_trials_fail(&trials, "1.0.1", 5000));
+    TEST_ASSERT_EQUAL_UINT8(1U, trials.failed);
+    TEST_ASSERT_TRUE(corely_trials_allow(&trials, "1.0.0", 5000));
+}
+
+static void test_a_failure_dated_in_the_future_holds_nothing_back(void)
+{
+    corely_trials_t trials = {0};
+
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_trials_fail(&trials, "1.0.0", 1000));
+    TEST_ASSERT_TRUE(corely_trials_allow(&trials, "1.0.0", 999));
+}
+
+static void test_trials_refuse_what_they_cannot_hold(void)
+{
+    corely_trials_t trials = {0};
+    const char *too_long = "1.2.3+0123456789012345678901234567";
+
+    TEST_ASSERT_EQUAL(CORELY_E_INVALID, corely_trials_fail(NULL, "1.0.0", 0));
+    TEST_ASSERT_EQUAL(CORELY_E_INVALID, corely_trials_fail(&trials, NULL, 0));
+    TEST_ASSERT_EQUAL(CORELY_E_TOO_LARGE, corely_trials_fail(&trials, too_long, 0));
+    TEST_ASSERT_FALSE(corely_trials_allow(NULL, "1.0.0", 0));
+    TEST_ASSERT_FALSE(corely_trials_allow(&trials, NULL, 0));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -236,5 +286,9 @@ int main(void)
     RUN_TEST(test_image_check_passes_the_signed_image_in_any_chunks);
     RUN_TEST(test_image_check_refuses_a_changed_short_or_long_image);
     RUN_TEST(test_image_check_finishes_once_and_refuses_bad_arguments);
+    RUN_TEST(test_a_release_never_tried_is_allowed);
+    RUN_TEST(test_a_failed_release_waits_a_day_then_three_then_for_another);
+    RUN_TEST(test_a_failure_dated_in_the_future_holds_nothing_back);
+    RUN_TEST(test_trials_refuse_what_they_cannot_hold);
     return UNITY_END();
 }

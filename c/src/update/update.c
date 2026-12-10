@@ -19,6 +19,8 @@
 #define C1_LAST 0x9FU
 #define SPACE 0x20U
 #define DELETE 0x7FU
+#define DAY_S 86400
+#define SECOND_WAIT_DAYS 3
 
 typedef struct
 {
@@ -444,4 +446,55 @@ corely_status_t corely_image_finish(corely_image_check_t *check)
         return CORELY_OK;
     }
     return check->status;
+}
+
+static bool is_version(const corely_trials_t *trials, const char *version)
+{
+    size_t length = text_length(version, sizeof(trials->version));
+
+    return (length < sizeof(trials->version)) &&
+           (memcmp(trials->version, version, length + 1U) == 0);
+}
+
+corely_status_t corely_trials_fail(corely_trials_t *trials, const char *version,
+                                   int64_t unix_seconds)
+{
+    if ((trials == NULL) || (version == NULL))
+    {
+        return CORELY_E_INVALID;
+    }
+    size_t length = text_length(version, sizeof(trials->version));
+    if (length == sizeof(trials->version))
+    {
+        return CORELY_E_TOO_LARGE;
+    }
+    if (!is_version(trials, version))
+    {
+        memset(trials, 0, sizeof(*trials));
+        memcpy(trials->version, version, length);
+    }
+    if (trials->failed < CORELY_TRIALS_MAX)
+    {
+        trials->failed++;
+    }
+    trials->failed_at = unix_seconds;
+    return CORELY_OK;
+}
+
+bool corely_trials_allow(const corely_trials_t *trials, const char *version, int64_t unix_seconds)
+{
+    if ((trials == NULL) || (version == NULL))
+    {
+        return false;
+    }
+    if ((trials->failed == 0U) || (!is_version(trials, version)))
+    {
+        return true;
+    }
+    if (trials->failed >= CORELY_TRIALS_MAX)
+    {
+        return false;
+    }
+    int64_t wait = (trials->failed == 1U) ? DAY_S : (SECOND_WAIT_DAYS * DAY_S);
+    return (unix_seconds < trials->failed_at) || ((unix_seconds - trials->failed_at) >= wait);
 }

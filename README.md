@@ -4,9 +4,9 @@ Reusable code for small connected devices: the C libraries and their platform po
 
 | Folder | Package | What it is |
 |---|---|---|
-| `c/` | `Corely.Devices.C` | portable C components (status, bytes, formatting, time, and more to come), the port interfaces, and ports for ESP-IDF, the Pico SDK and the host |
+| `c/` | `Corely.Devices.C` | portable C components (tasks, JSON, signatures, logs, flash storage, sensors, updates, buttons and lights), the port interfaces, and ports for ESP-IDF, the Pico SDK and the host |
 | `micropython/` | `Corely.MicroPython` | asyncio building blocks for MicroPython devices |
-| `devicelink/` | `Corely.DeviceLink`, `.MicroPython`, `.Dart` | the device link protocol: spec, conformance cases, and the .NET, MicroPython and Dart implementations |
+| `devicelink/` | `Corely.DeviceLink`, `.MicroPython`, `.Dart` | the device link protocol: spec, conformance cases, and the C, .NET, MicroPython and Dart implementations (the C one ships in `Corely.Devices.C`) |
 
 Each package keeps its own version and releases from its own tag, `<PackageId>-v<Version>`.
 
