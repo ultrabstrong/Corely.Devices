@@ -1,6 +1,6 @@
 name: corely_device_link
 description: "The app side of the Corely device link: the Bluetooth setup messages a device answers, and firmware and app version numbers with their minimums."
-version: 1.3.0
+version: 1.3.1
 repository: https://github.com/ultrabstrong/Corely.DeviceLink
 publish_to: 'none'
 

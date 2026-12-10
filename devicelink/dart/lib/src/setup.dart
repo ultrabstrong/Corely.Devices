@@ -73,7 +73,7 @@ class Hello {
 
   bool get offersSeal => link >= sealedLink && challenge != null && share != null && session != null;
 
-  bool get needsNearbyPass => challenge != null;
+  bool get needsNearbyPass => challenge != null && session == null;
 
   static Hello fromJson(Map<String, Object?> json) => Hello(
     mac: json['mac'] as String,
@@ -304,6 +304,16 @@ class SetupClient {
       return hello;
     } finally {
       _sealing = false;
+    }
+  }
+
+  Future<bool> isLocked() async {
+    try {
+      await status();
+      return false;
+    } on SetupException catch (e) {
+      if (e.code == 'locked') return true;
+      rethrow;
     }
   }
 

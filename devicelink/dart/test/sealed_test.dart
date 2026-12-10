@@ -147,6 +147,25 @@ void main() {
       await client.close();
     });
 
+    test('a sealed hello says nothing of a lock, which the device answers for itself', () async {
+      final board = SealingDevice();
+      final client = SetupClient(board, keepAlive: null);
+      expect((await client.seal(trusted)).needsNearbyPass, isFalse);
+      expect(await client.isLocked(), isFalse);
+      board.locked = true;
+      expect(await client.isLocked(), isTrue);
+    });
+
+    test('a lock that cannot be asked about is not guessed', () async {
+      final client = SetupClient(
+        RecordedDevice({
+          'status': {'op': 'status', 'ok': false, 'error': 'busy', 'code': 'refused'},
+        }),
+        keepAlive: null,
+      );
+      await expectLater(client.isLocked(), throwsA(isA<SetupException>()));
+    });
+
     test('a client without request ids cannot seal', () {
       final client = SetupClient(SealingDevice(), requestIds: false, keepAlive: null);
       expect(() => client.seal(trusted), throwsStateError);

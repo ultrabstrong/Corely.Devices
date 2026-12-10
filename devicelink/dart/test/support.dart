@@ -62,6 +62,7 @@ class SealingDevice implements SetupLink {
   final _lines = StreamController<String>.broadcast();
   SealedSession? _session;
   bool silent = false;
+  bool locked = false;
   bool closed = false;
 
   @override
@@ -93,8 +94,9 @@ class SealingDevice implements SetupLink {
     if (silent) return;
     final answer = jsonEncode({
       'op': message['op'],
-      'ok': true,
+      'ok': !locked,
       'id': message['id'],
+      if (locked) 'code': 'locked',
       if (message['op'] == 'hello') ..._hello(message['share'] as String),
     });
     scheduleMicrotask(() => _lines.add(sealed?.seal(answer) ?? answer));
