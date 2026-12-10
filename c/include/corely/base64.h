@@ -6,7 +6,7 @@
 
 #include "corely/status.h"
 
-#define CORELY_BASE64_LENGTH(bytes) ((((bytes) + 2U) / 3U) * 4U)
+#define CORELY_BASE64_LENGTH(bytes) ((((size_t)(bytes) + 2U) / 3U) * 4U)
 
 CORELY_MUST_CHECK corely_status_t corely_base64_encode(char *out, size_t capacity,
                                                        const uint8_t *data, size_t length,

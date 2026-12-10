@@ -4,8 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 build=c/build/host
-mapfile -t ours < <(find c/include c/src c/tests c/fuzz -name '*.[ch]' | sort)
-mapfile -t core < <(find c/src -name '*.c' | sort)
+mapfile -t ours < <(find c/include c/src c/tests c/fuzz devicelink/c -name '*.[ch]' | sort)
+mapfile -t core < <(find c/src devicelink/c/src -name '*.c' | sort)
 
 echo "== layout"
 clang-format --dry-run --Werror "${ours[@]}"
@@ -29,7 +29,7 @@ clang-tidy --quiet -p "$build" "${core[@]}"
 
 echo "== cppcheck"
 cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --std=c11 \
-    -I c/include -I c/third_party/jsmn --quiet c/src
+    -I c/include -I devicelink/c/include -I c/third_party/jsmn --quiet c/src devicelink/c/src
 
 echo "== tests"
 ctest --test-dir "$build" --output-on-failure
@@ -38,17 +38,17 @@ echo "== json against Python"
 LLVM_PROFILE_FILE="$build/json_accepts.profraw" python3 scripts/json_differential.py "$build/tests/json_accepts"
 
 echo "== coverage"
-python3 scripts/check_coverage.py "$build" c/src
+python3 scripts/check_coverage.py "$build" c/src devicelink/c/src
 
 echo "== banned functions in the archive"
-python3 scripts/check_banned.py "$build/libcorely_core.a"
+python3 scripts/check_banned.py "$build/libcorely_core.a" "$build/devicelink/libcorely_devicelink.a"
 
 echo "== every public function tested"
 python3 scripts/check_public_tests.py
 
 echo "== fuzzing"
 fuzz_build=c/build/fuzz
-mapfile -t targets < <(find c/fuzz -maxdepth 1 -name '*.c' 2>/dev/null | sort)
+mapfile -t targets < <(find c/fuzz devicelink/c/fuzz -maxdepth 1 -name '*.c' 2>/dev/null | sort)
 if [ ${#targets[@]} -eq 0 ]; then
     echo "no fuzz targets yet"
 else
@@ -59,7 +59,7 @@ else
         name="$(basename "$target" .c)"
         found="$fuzz_build/corpus/$name"
         mkdir -p "$found"
-        "$fuzz_build/fuzz/fuzz_$name" -max_total_time=60 -artifact_prefix="$fuzz_build/" "$found" "c/fuzz/corpus/$name"
+        "$fuzz_build/fuzz/fuzz_$name" -max_total_time=60 -artifact_prefix="$fuzz_build/" "$found" "$(dirname "$target")/corpus/$name"
     done
 fi
 

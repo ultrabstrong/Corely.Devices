@@ -42,6 +42,7 @@ add_library(corely_port_host STATIC ${CORELY_HOST_PORT_SOURCES})
 target_include_directories(corely_port_host PRIVATE ${MBEDTLS_INCLUDE_DIR})
 target_include_directories(corely_port_host PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/ports/host/include")
 target_link_libraries(corely_port_host PUBLIC corely_core ${MBEDCRYPTO_LIBRARY})
+target_link_libraries(corely_core INTERFACE corely_port_host)
 
 if(CORELY_TESTS)
     enable_testing()
@@ -51,3 +52,5 @@ endif()
 if(CORELY_FUZZ)
     add_subdirectory(fuzz)
 endif()
+
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../devicelink/c" devicelink)
