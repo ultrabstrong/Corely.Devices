@@ -15,7 +15,8 @@ enum
     SIGNAL_TICK,
     SIGNAL_FORWARD,
     SIGNAL_ECHO,
-    SIGNAL_RAISE
+    SIGNAL_RAISE,
+    SIGNAL_LINGER
 };
 
 typedef struct
@@ -63,6 +64,10 @@ static void record(void *state, const corely_event_t *event)
     if (event->signal == SIGNAL_RAISE)
     {
         (void)corely_ao_post(&high, SIGNAL_PING, NULL, 0U);
+    }
+    if (event->signal == SIGNAL_LINGER)
+    {
+        corely_os_delay_ms(50U);
     }
     if (event->signal == SIGNAL_ECHO)
     {
@@ -302,6 +307,25 @@ static void test_os_delay_moves_the_clock_and_fires_timers_without_running_objec
     TEST_ASSERT_EQUAL_UINT32(1030U, low_probe.times[0]);
 }
 
+static void test_host_advance_ends_late_when_an_object_lingers_past_the_end(void)
+{
+    corely_ao_timer_t lingers;
+
+    memset(&lingers, 0, sizeof(lingers));
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_ao_timer_init(&lingers, &high, SIGNAL_LINGER));
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_ao_timer_start(&lingers, 90U, 0U));
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_ao_timer_init(&timer, &low, SIGNAL_TICK));
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_ao_timer_start(&timer, 60U, 60U));
+
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_host_os_advance(100U));
+
+    TEST_ASSERT_EQUAL_UINT32(1140U, corely_now_ms());
+    TEST_ASSERT_EQUAL_size_t(2U, low_probe.count);
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_host_os_advance(40U));
+    TEST_ASSERT_EQUAL_size_t(3U, low_probe.count);
+    TEST_ASSERT_EQUAL_UINT32(1180U, low_probe.times[2]);
+}
+
 static void test_host_run_reports_an_object_that_never_goes_idle(void)
 {
     TEST_ASSERT_EQUAL(CORELY_OK, corely_ao_post(&low, SIGNAL_ECHO, NULL, 0U));
@@ -326,6 +350,7 @@ int main(void)
     RUN_TEST(test_ao_timer_counts_a_tick_it_could_not_post_to_a_full_queue);
     RUN_TEST(test_ao_timer_functions_are_invalid_for_missing_parts);
     RUN_TEST(test_os_delay_moves_the_clock_and_fires_timers_without_running_objects);
+    RUN_TEST(test_host_advance_ends_late_when_an_object_lingers_past_the_end);
     RUN_TEST(test_host_run_reports_an_object_that_never_goes_idle);
     return UNITY_END();
 }

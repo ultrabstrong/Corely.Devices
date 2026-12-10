@@ -302,9 +302,14 @@ static host_timer_t *next_due(uint32_t within_ms)
     return best;
 }
 
+static bool is_past(uint32_t end)
+{
+    return (now - end) < (UINT32_MAX / 2U);
+}
+
 static bool fire_next(uint32_t end)
 {
-    host_timer_t *timer = next_due(end - now);
+    host_timer_t *timer = next_due(is_past(end) ? 0U : (end - now));
 
     if (timer == NULL)
     {
@@ -332,7 +337,7 @@ void corely_os_delay_ms(uint32_t delay_ms)
     while (fire_next(end))
     {
     }
-    now = end;
+    now = is_past(end) ? now : end;
 }
 
 corely_status_t corely_host_os_advance(uint32_t elapsed_ms)
@@ -347,6 +352,6 @@ corely_status_t corely_host_os_advance(uint32_t elapsed_ms)
             return status;
         }
     }
-    now = end;
+    now = is_past(end) ? now : end;
     return corely_host_os_run();
 }
