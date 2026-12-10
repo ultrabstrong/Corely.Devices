@@ -69,9 +69,16 @@ set(CORELY_THIRD_PARTY_SOURCES
 
 set(CORELY_HOST_PORT_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/ports/host/ble.c"
+    "${CMAKE_CURRENT_LIST_DIR}/ports/host/device.c"
+    "${CMAKE_CURRENT_LIST_DIR}/ports/host/flash.c"
+    "${CMAKE_CURRENT_LIST_DIR}/ports/host/gpio.c"
     "${CMAKE_CURRENT_LIST_DIR}/ports/host/i2c.c"
     "${CMAKE_CURRENT_LIST_DIR}/ports/host/os.c"
+    "${CMAKE_CURRENT_LIST_DIR}/ports/host/power.c"
+    "${CMAKE_CURRENT_LIST_DIR}/ports/host/rand.c"
     "${CMAKE_CURRENT_LIST_DIR}/ports/host/sha256.c"
+    "${CMAKE_CURRENT_LIST_DIR}/ports/host/store.c"
+    "${CMAKE_CURRENT_LIST_DIR}/ports/host/watchdog.c"
 )
 
 set(CORELY_CORE_INCLUDE_DIRS
