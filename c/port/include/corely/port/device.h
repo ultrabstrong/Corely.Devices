@@ -17,4 +17,6 @@ CORELY_MUST_CHECK corely_status_t corely_device_factory(uint8_t *out, size_t len
 
 const char *corely_device_chip(void);
 
+uint32_t corely_device_heap_low(void);
+
 #endif

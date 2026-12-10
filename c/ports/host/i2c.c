@@ -13,6 +13,7 @@ static size_t used;
 static bool mismatched;
 static corely_status_t recover_result;
 static uint32_t recoveries;
+static bool released;
 
 typedef struct
 {
@@ -35,6 +36,7 @@ void corely_host_i2c_script(const corely_host_i2c_step_t *steps, size_t count)
     mismatched = false;
     recover_result = CORELY_OK;
     recoveries = 0U;
+    released = false;
     chip_count = 0U;
     logged = 0U;
 }
@@ -159,6 +161,7 @@ corely_status_t corely_i2c_transfer(const corely_i2c_transfer_t *transfer)
     {
         return CORELY_E_INVALID;
     }
+    released = false;
     if ((used == script_count) && (script_count == 0U))
     {
         return chip_transfer(transfer);
@@ -181,4 +184,14 @@ corely_status_t corely_i2c_recover(void)
 {
     recoveries++;
     return recover_result;
+}
+
+void corely_i2c_release(void)
+{
+    released = true;
+}
+
+bool corely_host_i2c_released(void)
+{
+    return released;
 }

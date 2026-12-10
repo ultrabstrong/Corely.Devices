@@ -19,6 +19,8 @@ void corely_host_power_set_usb(bool present);
 
 void corely_host_power_crash(corely_reset_t reset, const char *reason);
 
+void corely_host_power_leave_crash(const corely_crash_t *crash);
+
 void corely_host_power_wake(uint32_t woken_by);
 
 void corely_host_power_boot(void);

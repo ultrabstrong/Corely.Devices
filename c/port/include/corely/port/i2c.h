@@ -20,4 +20,6 @@ CORELY_MUST_CHECK corely_status_t corely_i2c_transfer(const corely_i2c_transfer_
 
 CORELY_MUST_CHECK corely_status_t corely_i2c_recover(void);
 
+void corely_i2c_release(void);
+
 #endif

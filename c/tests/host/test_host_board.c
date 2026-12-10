@@ -4,12 +4,14 @@
 
 #include "corely/host/device.h"
 #include "corely/host/gpio.h"
+#include "corely/host/i2c.h"
 #include "corely/host/os.h"
 #include "corely/host/power.h"
 #include "corely/host/rand.h"
 #include "corely/host/watchdog.h"
 #include "corely/port/device.h"
 #include "corely/port/gpio.h"
+#include "corely/port/i2c.h"
 #include "corely/port/power.h"
 #include "corely/port/rand.h"
 #include "corely/port/watchdog.h"
@@ -78,6 +80,8 @@ static void test_a_device_is_what_it_was_made_as(void)
     TEST_ASSERT_EQUAL(CORELY_OK, corely_device_factory(out, sizeof(mac)));
     TEST_ASSERT_EQUAL(CORELY_E_TOO_LARGE, corely_device_factory(out, sizeof(mac) + 1U));
     TEST_ASSERT_EQUAL_STRING("host", corely_device_chip());
+    corely_host_device_set_heap_low(40960U);
+    TEST_ASSERT_EQUAL_UINT32(40960U, corely_device_heap_low());
 }
 
 static void test_a_sleep_and_the_wake_after_it(void)
@@ -111,6 +115,33 @@ static void test_a_restart_keeps_its_reason_cut_to_what_fits(void)
     corely_host_power_crash(CORELY_RESET_PANIC, reason);
     TEST_ASSERT_EQUAL(CORELY_RESET_PANIC, corely_power_reset());
     TEST_ASSERT_EQUAL_size_t(CORELY_POWER_REASON_MAX, strlen(corely_power_reason()));
+}
+
+static void test_a_crash_is_left_until_it_is_forgotten(void)
+{
+    const corely_crash_t crash = {"link", 0x42000010U, {0x42000100U, 0x42000200U}, 2U};
+    corely_crash_t found;
+
+    TEST_ASSERT_FALSE(corely_power_crash(&found));
+    corely_host_power_leave_crash(&crash);
+    TEST_ASSERT_TRUE(corely_power_crash(&found));
+    TEST_ASSERT_EQUAL_STRING("link", found.task);
+    TEST_ASSERT_EQUAL_UINT8(2U, found.frame_count);
+    corely_power_forget_crash();
+    TEST_ASSERT_FALSE(corely_power_crash(&found));
+}
+
+static void test_the_bus_is_let_go_until_it_is_used(void)
+{
+    const uint8_t byte = 1U;
+    const corely_i2c_transfer_t transfer = {.address = 0x44U, .write = &byte, .write_length = 1U};
+
+    corely_host_i2c_script(NULL, 0U);
+    TEST_ASSERT_FALSE(corely_host_i2c_released());
+    corely_i2c_release();
+    TEST_ASSERT_TRUE(corely_host_i2c_released());
+    TEST_ASSERT_EQUAL(CORELY_E_IO, corely_i2c_transfer(&transfer));
+    TEST_ASSERT_FALSE(corely_host_i2c_released());
 }
 
 static void test_usb_comes_and_goes(void)
@@ -184,6 +215,8 @@ int main(void)
     RUN_TEST(test_a_device_is_what_it_was_made_as);
     RUN_TEST(test_a_sleep_and_the_wake_after_it);
     RUN_TEST(test_a_restart_keeps_its_reason_cut_to_what_fits);
+    RUN_TEST(test_a_crash_is_left_until_it_is_forgotten);
+    RUN_TEST(test_the_bus_is_let_go_until_it_is_used);
     RUN_TEST(test_usb_comes_and_goes);
     RUN_TEST(test_an_input_reads_its_pull_and_tells_of_each_edge);
     RUN_TEST(test_an_output_is_written_only_as_an_output);

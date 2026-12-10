@@ -49,4 +49,6 @@ void corely_host_i2c_recover_result(corely_status_t result);
 
 uint32_t corely_host_i2c_recoveries(void);
 
+bool corely_host_i2c_released(void);
+
 #endif

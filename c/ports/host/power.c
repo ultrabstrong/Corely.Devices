@@ -12,6 +12,8 @@ static corely_reset_t last_reset;
 static char last_reason[CORELY_POWER_REASON_MAX + 1U];
 static uint32_t woken;
 static bool usb;
+static corely_crash_t left;
+static bool crashed;
 
 static void keep_reason(const char *reason)
 {
@@ -30,6 +32,7 @@ void corely_host_power_reset(void)
     last_reason[0] = '\0';
     woken = 0U;
     usb = false;
+    crashed = false;
 }
 
 void corely_host_power_set_usb(bool present)
@@ -103,4 +106,24 @@ void corely_power_restart(const char *reason)
     woken = 0U;
     keep_reason(reason);
     state = CORELY_HOST_POWER_RESTARTED;
+}
+
+void corely_host_power_leave_crash(const corely_crash_t *crash)
+{
+    left = *crash;
+    crashed = true;
+}
+
+bool corely_power_crash(corely_crash_t *crash)
+{
+    if (crashed)
+    {
+        *crash = left;
+    }
+    return crashed;
+}
+
+void corely_power_forget_crash(void)
+{
+    crashed = false;
 }
