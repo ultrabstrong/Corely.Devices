@@ -35,6 +35,16 @@ An app tells three kinds of failure apart and treats them differently. A **lost 
 
 A product adds its own messages beside these (live readings, its settings document, its log). Setup is never refused for an old firmware: an old device is set up, gets online, and is then updated.
 
+## A paged log
+
+A product that keeps a log hands it over a page at a time, so no answer is longer than `max_reply`:
+
+| `op` | The app sends | The device answers with |
+|------|---------------|-------------------------|
+| `log` | `lines` (1 to 60; 30 if left out), `before` (left out for the newest page) | `lines`: up to that many, as many as fit, oldest first; `next`: what to send as `before` for the page before this one, or null when there is nothing older |
+
+`before` means nothing to the app: it sends back the `next` it was given. A line written while the app reads moves no page, and a page whose lines the device has since dropped answers no lines and a null `next`. A line too long for a page is cut. A device that answers without `next` does not page, and its answer is all there is (`log_pages` in the conformance cases).
+
 ## Setup mode
 
 Setup mode ends at:

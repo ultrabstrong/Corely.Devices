@@ -55,6 +55,8 @@ typedef struct
     corely_status_t status;
 } corely_json_writer_t;
 
+size_t corely_json_utf8_length(const uint8_t *text, size_t remaining);
+
 CORELY_MUST_CHECK corely_status_t corely_json_validate(const char *text, size_t length);
 
 CORELY_MUST_CHECK corely_status_t corely_json_parse(corely_json_doc_t *doc, const char *text,

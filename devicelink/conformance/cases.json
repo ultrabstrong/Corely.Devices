@@ -693,5 +693,167 @@
         }
       }
     ]
+  },
+  "log_pages": {
+    "lines_default": 30,
+    "lines_longest": 60,
+    "log": [
+      "#4 +7s INFO net: line 1",
+      "#4 +14s INFO net: line 2",
+      "#4 +21s INFO net: line 3",
+      "#4 +28s INFO net: line 4",
+      "#4 +35s INFO net: line 5",
+      "#4 +42s INFO net: line 6",
+      "#4 +49s INFO net: line 7",
+      "#4 +56s INFO net: line 8",
+      "#4 +63s INFO net: line 9",
+      "#4 +70s INFO net: line 10",
+      "#4 +77s WARNING wifi: could not join \"café\"",
+      "#4 +84s INFO net: line 12"
+    ],
+    "pages": [
+      {
+        "request": {
+          "op": "log",
+          "id": 1,
+          "lines": 5
+        },
+        "answer": {
+          "op": "log",
+          "ok": true,
+          "id": 1,
+          "lines": [
+            "#4 +56s INFO net: line 8",
+            "#4 +63s INFO net: line 9",
+            "#4 +70s INFO net: line 10",
+            "#4 +77s WARNING wifi: could not join \"café\"",
+            "#4 +84s INFO net: line 12"
+          ],
+          "next": 174
+        }
+      },
+      {
+        "request": {
+          "op": "log",
+          "id": 2,
+          "lines": 5,
+          "before": 174
+        },
+        "answer": {
+          "op": "log",
+          "ok": true,
+          "id": 2,
+          "lines": [
+            "#4 +21s INFO net: line 3",
+            "#4 +28s INFO net: line 4",
+            "#4 +35s INFO net: line 5",
+            "#4 +42s INFO net: line 6",
+            "#4 +49s INFO net: line 7"
+          ],
+          "next": 49
+        }
+      },
+      {
+        "request": {
+          "op": "log",
+          "id": 3,
+          "lines": 5,
+          "before": 49
+        },
+        "answer": {
+          "op": "log",
+          "ok": true,
+          "id": 3,
+          "lines": [
+            "#4 +7s INFO net: line 1",
+            "#4 +14s INFO net: line 2"
+          ],
+          "next": null
+        }
+      },
+      {
+        "request": {
+          "op": "log",
+          "id": 4,
+          "lines": 5,
+          "before": 0
+        },
+        "answer": {
+          "op": "log",
+          "ok": true,
+          "id": 4,
+          "lines": [],
+          "next": null
+        }
+      }
+    ],
+    "refused": [
+      {
+        "request": {
+          "op": "log",
+          "lines": 0
+        },
+        "answer": {
+          "op": "log",
+          "ok": false,
+          "error": "lines must be 1 to 60"
+        }
+      },
+      {
+        "request": {
+          "op": "log",
+          "lines": 61
+        },
+        "answer": {
+          "op": "log",
+          "ok": false,
+          "error": "lines must be 1 to 60"
+        }
+      },
+      {
+        "request": {
+          "op": "log",
+          "lines": "5"
+        },
+        "answer": {
+          "op": "log",
+          "ok": false,
+          "error": "lines must be 1 to 60"
+        }
+      },
+      {
+        "request": {
+          "op": "log",
+          "before": -1
+        },
+        "answer": {
+          "op": "log",
+          "ok": false,
+          "error": "before must be a whole number"
+        }
+      },
+      {
+        "request": {
+          "op": "log",
+          "before": 1.5
+        },
+        "answer": {
+          "op": "log",
+          "ok": false,
+          "error": "before must be a whole number"
+        }
+      },
+      {
+        "request": {
+          "op": "log",
+          "before": null
+        },
+        "answer": {
+          "op": "log",
+          "ok": false,
+          "error": "before must be a whole number"
+        }
+      }
+    ]
   }
 }

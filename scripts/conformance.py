@@ -19,8 +19,8 @@ def scalar(value):
         return "NULL"
     if isinstance(value, bool):
         return "true" if value else "false"
-    if isinstance(value, int):
-        return "(%d)" % value
+    if isinstance(value, (int, float)):
+        return "(%s)" % value
     return literal(value)
 
 

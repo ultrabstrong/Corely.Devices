@@ -2,6 +2,7 @@ set(DL_COMPONENTS
     dl_frame
     dl_identity
     dl_link
+    dl_log
     dl_nearby
     dl_networks
     dl_request
@@ -14,6 +15,7 @@ set(DL_FILES
     dl_frame/dl_frame.c
     dl_identity/dl_identity.c
     dl_link/dl_link.c
+    dl_log/dl_log.c
     dl_nearby/dl_nearby.c
     dl_networks/dl_networks.c
     dl_request/dl_request.c

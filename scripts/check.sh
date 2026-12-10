@@ -55,12 +55,22 @@ else
     rm -rf "$fuzz_build"
     CC=clang cmake -S c -B "$fuzz_build" -G Ninja -DCORELY_FUZZ=ON
     cmake --build "$fuzz_build"
-    for target in "${targets[@]}"; do
-        name="$(basename "$target" .c)"
+    fuzz_one() {
+        local name found
+        name="$(basename "$1" .c)"
         found="$fuzz_build/corpus/$name"
         mkdir -p "$found"
-        "$fuzz_build/fuzz/fuzz_$name" -max_total_time=60 -artifact_prefix="$fuzz_build/" "$found" "$(dirname "$target")/corpus/$name"
-    done
+        if ! "$fuzz_build/fuzz/fuzz_$name" -max_total_time=60 -artifact_prefix="$fuzz_build/$name-" \
+            "$found" "$(dirname "$1")/corpus/$name" >"$fuzz_build/$name.log" 2>&1; then
+            cat "$fuzz_build/$name.log"
+            echo "fuzzing $name failed"
+            return 1
+        fi
+        echo "$name: $(tail -n 1 "$fuzz_build/$name.log")"
+    }
+    export -f fuzz_one
+    export fuzz_build
+    printf '%s\0' "${targets[@]}" | xargs -0 -n 1 -P 3 bash -c 'fuzz_one "$1"' fuzz
 fi
 
 echo "All checks passed."

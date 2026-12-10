@@ -354,6 +354,15 @@ static void test_writer_is_too_large_for_nesting_past_the_limit(void)
     TEST_ASSERT_EQUAL(CORELY_E_TOO_LARGE, corely_json_begin_object(&writer));
 }
 
+static void test_utf8_length_measures_one_letter(void)
+{
+    TEST_ASSERT_EQUAL_size_t(1U, corely_json_utf8_length((const uint8_t *)"a", 1U));
+    TEST_ASSERT_EQUAL_size_t(2U, corely_json_utf8_length((const uint8_t *)"\xc3\xa9", 2U));
+    TEST_ASSERT_EQUAL_size_t(0U, corely_json_utf8_length((const uint8_t *)"\xc3\xa9", 1U));
+    TEST_ASSERT_EQUAL_size_t(0U, corely_json_utf8_length((const uint8_t *)"\xff", 1U));
+    TEST_ASSERT_EQUAL_size_t(0U, corely_json_utf8_length((const uint8_t *)"", 0U));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -381,5 +390,6 @@ int main(void)
     RUN_TEST(test_writer_is_in_the_wrong_state_for_out_of_order_calls);
     RUN_TEST(test_writer_is_too_large_and_stays_failed_for_output_past_the_buffer);
     RUN_TEST(test_writer_is_too_large_for_nesting_past_the_limit);
+    RUN_TEST(test_utf8_length_measures_one_letter);
     return UNITY_END();
 }

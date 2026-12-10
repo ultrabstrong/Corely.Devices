@@ -5,7 +5,6 @@
 
 #include "corely/json.h"
 #include "corely/status.h"
-#include "json_internal.h"
 
 typedef enum
 {
@@ -41,11 +40,15 @@ static bool in_range(uint8_t value, uint8_t low, uint8_t high)
 
 size_t corely_json_utf8_length(const uint8_t *text, size_t remaining)
 {
-    uint8_t lead = text[0];
     uint8_t low = 0x80U;
     uint8_t high = 0xBFU;
     size_t length;
 
+    if (remaining == 0U)
+    {
+        return 0U;
+    }
+    uint8_t lead = text[0];
     if (lead < 0x80U)
     {
         return 1U;

@@ -5,7 +5,6 @@
 
 #include "corely/json.h"
 #include "corely/status.h"
-#include "json_internal.h"
 
 #define INT64_DIGITS 20U
 
