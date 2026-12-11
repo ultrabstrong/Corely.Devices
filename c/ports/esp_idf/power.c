@@ -18,6 +18,7 @@
 #include "freertos/task.h"
 #include "notes.h"
 #include "return_address.h"
+#include "sleep.h"
 
 #define US_PER_MS 1000ULL
 #define PANIC_TEXT_BYTES 200U
@@ -34,6 +35,7 @@ static RTC_NOINIT_ATTR note_t kept;
 static char last_reason[CORELY_POWER_REASON_MAX + 1U];
 static corely_reset_t last_reset = CORELY_RESET_OTHER;
 static esp_core_dump_summary_t dump;
+static esp_prepare_t preparations[ESP_PREPARE_COUNT];
 
 static uint32_t note_crc(const note_t *note)
 {
@@ -170,9 +172,25 @@ bool corely_power_usb(void)
     return usb_serial_jtag_is_connected();
 }
 
+void esp_prepare_for_sleep(esp_prepare_step_t step, esp_prepare_t prepare)
+{
+    preparations[step] = prepare;
+}
+
+static void prepare(esp_prepare_step_t step)
+{
+    if (preparations[step] != NULL)
+    {
+        preparations[step]();
+    }
+}
+
 void corely_power_sleep(const corely_sleep_t *sleep)
 {
+    prepare(ESP_PREPARE_BLUETOOTH);
+    prepare(ESP_PREPARE_WIFI);
     vTaskPrioritySet(NULL, configMAX_PRIORITIES - 1U);
+    prepare(ESP_PREPARE_PINS);
     (void)esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
     if (sleep->duration_ms != CORELY_POWER_FOREVER)
     {

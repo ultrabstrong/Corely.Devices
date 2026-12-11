@@ -29,6 +29,9 @@ case "${1:?usage: check_ports.sh esp_idf|pico_sdk}" in
             exit 1
         fi
 
+        idf.py -C ../build_check -B /tmp/corely-esp-idf-hardware -D SDKCONFIG=/tmp/corely-esp-idf-hardware/sdkconfig set-target esp32c3
+        idf.py -C ../build_check -B /tmp/corely-esp-idf-hardware -D SDKCONFIG=/tmp/corely-esp-idf-hardware/sdkconfig build
+
         qemu=("$IDF_TOOLS_PATH"/tools/qemu-riscv32/*/qemu/bin)
         export PATH="${qemu[0]}:$PATH"
         echo 'nameserver 127.0.0.1' > /etc/resolv.conf
