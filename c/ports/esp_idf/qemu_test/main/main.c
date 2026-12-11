@@ -6,6 +6,7 @@
 
 #include "corely/esp/power.h"
 #include "corely/esp/records.h"
+#include "corely/esp/security.h"
 #include "corely/port/device.h"
 #include "corely/port/os.h"
 #include "corely/port/ota.h"
@@ -14,11 +15,8 @@
 #include "corely/port/watchdog.h"
 #include "corely/status.h"
 #include "esp_efuse.h"
-#include "esp_efuse_table.h"
-#include "esp_flash_encrypt.h"
 #include "esp_ota_ops.h"
 #include "esp_partition.h"
-#include "esp_secure_boot.h"
 #include "network.h"
 #include "port_tests.h"
 
@@ -190,17 +188,13 @@ static void factory(const char *argument)
 
 static void security(const char *argument)
 {
+    char summary[CORELY_ESP_SECURITY_MAX];
+
     (void)argument;
-    printf("security boot=%d release=%d download=%d fixed=%d keys=", esp_secure_boot_enabled(),
-           esp_get_flash_encryption_mode() == ESP_FLASH_ENC_MODE_RELEASE,
-           esp_efuse_read_field_bit(ESP_EFUSE_ENABLE_SECURITY_DOWNLOAD),
-           esp_efuse_read_field_bit(ESP_EFUSE_WR_DIS_RD_DIS));
-    for (int block = EFUSE_BLK_KEY0; block < EFUSE_BLK_KEY_MAX; block++)
+    if (corely_esp_security(summary, sizeof(summary)) == CORELY_OK)
     {
-        printf("%d%s,", (int)esp_efuse_get_key_purpose((esp_efuse_block_t)block),
-               esp_efuse_get_key_dis_read((esp_efuse_block_t)block) ? "hidden" : "");
+        printf("security %s\n", summary);
     }
-    printf("\n");
 }
 
 static void key(const char *argument)

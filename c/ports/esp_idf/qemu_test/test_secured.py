@@ -42,8 +42,8 @@ class Fuses(QemuTest):
     def test_everything_is_locked(self):
         self.start()
         line = self.board.ask("security", "security ")
-        self.assertIn("boot=1 release=1 download=1 fixed=1", line)
-        self.assertTrue(line.endswith("keys=9,10,4hidden,8hidden,8hidden,0,"), line)
+        self.assertEqual(line, "security boot=1 release=1 download=1 fixed=1 quiet=0 factory=0 "
+                               "revoked=001 version=1 keys=9,10,4h,8h,8h,0")
 
     def test_the_identity_is_made_from_a_key_that_cannot_be_read(self):
         self.start()

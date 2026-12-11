@@ -12,6 +12,7 @@ set(CORELY_ESP_FILES
     rand.c
     records.c
     return_address.c
+    security.c
     seed.c
     sha256.c
     sntp.c
