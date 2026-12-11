@@ -1,6 +1,7 @@
 #ifndef CORELY_PORT_HTTPS_H
 #define CORELY_PORT_HTTPS_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -46,6 +47,7 @@ typedef struct
     corely_https_callback_t callback;
     void *context;
     uint32_t timeout_ms;
+    bool public_roots;
 } corely_https_request_t;
 
 CORELY_MUST_CHECK corely_status_t corely_https_init(const char *roots, size_t length);

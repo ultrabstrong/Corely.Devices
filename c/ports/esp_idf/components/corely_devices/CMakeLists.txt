@@ -5,6 +5,7 @@ set(CORELY_ESP_DIR "${CMAKE_CURRENT_LIST_DIR}/../..")
 set(CORELY_ESP_FILES
     device.c
     flash.c
+    https.c
     os.c
     ota.c
     power.c
@@ -12,6 +13,7 @@ set(CORELY_ESP_FILES
     records.c
     return_address.c
     sha256.c
+    sntp.c
     store.c
     watchdog.c
 )
@@ -32,11 +34,13 @@ idf_component_register(
         efuse
         esp_driver_usb_serial_jtag
         esp_hw_support
+        esp_netif
         esp_partition
         esp_system
         esp_timer
         espcoredump
         freertos
+        lwip
         mbedtls
         nvs_flash
 )

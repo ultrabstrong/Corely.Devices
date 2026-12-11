@@ -15,9 +15,10 @@
 #include "corely/status.h"
 #include "esp_ota_ops.h"
 #include "esp_partition.h"
+#include "network.h"
 #include "port_tests.h"
 
-#define LINE_BYTES 64U
+#define LINE_BYTES 160U
 #define CHUNK_BYTES 1024U
 #define IMAGE_BYTES (1024U * 1024U)
 #define BAD_AT 100000U
@@ -40,34 +41,39 @@ static CORELY_ESP_KEPT(kept_t kept);
 typedef struct
 {
     const char *name;
-    void (*run)(void);
+    void (*run)(const char *argument);
 } command_t;
 
 static const char *const resets[] = {"power_on",   "brownout", "panic", "watchdog",
                                      "deep_sleep", "restart",  "other"};
 
-static void unit(void)
+static void unit(const char *argument)
 {
+    (void)argument;
     printf("unit %d\n", run_port_tests());
 }
 
-static void restart(void)
+static void restart(const char *argument)
 {
+    (void)argument;
     corely_power_restart("asked to");
 }
 
-static void abort_now(void)
+static void abort_now(const char *argument)
 {
+    (void)argument;
     abort();
 }
 
-static void fault(void)
+static void fault(const char *argument)
 {
+    (void)argument;
     *(volatile uint32_t *)0U = 1U;
 }
 
-static void hang(void)
+static void hang(const char *argument)
 {
+    (void)argument;
     printf("watchdog %s\n", corely_status_name(corely_watchdog_start(WATCHDOG_MS)));
     for (uint32_t i = 0U; i < FEEDS; i++)
     {
@@ -81,16 +87,20 @@ static void hang(void)
     }
 }
 
-static void sleep(void)
+static void sleep(const char *argument)
 {
     const corely_sleep_t nap = {.duration_ms = 1000U};
+
+    (void)argument;
 
     corely_power_sleep(&nap);
 }
 
-static void crash(void)
+static void crash(const char *argument)
 {
     corely_crash_t found = {0};
+
+    (void)argument;
 
     if (!corely_power_crash(&found))
     {
@@ -106,16 +116,19 @@ static void crash(void)
     printf("\n");
 }
 
-static void forget(void)
+static void forget(const char *argument)
 {
+    (void)argument;
     corely_power_forget_crash();
     printf("forgot\n");
 }
 
-static void count(void)
+static void count(const char *argument)
 {
     uint32_t value = 0U;
     size_t length = 0U;
+
+    (void)argument;
 
     corely_status_t status = corely_store_get(COUNTER, (uint8_t *)&value, sizeof(value), &length);
     if (status == CORELY_E_NOT_FOUND)
@@ -137,9 +150,11 @@ static void print_hex(const char *name, const uint8_t *bytes, size_t length)
     printf("\n");
 }
 
-static void seed(void)
+static void seed(const char *argument)
 {
     uint8_t bytes[CORELY_DEVICE_SEED_BYTES];
+
+    (void)argument;
 
     if (corely_device_seed(bytes) == CORELY_OK)
     {
@@ -147,10 +162,12 @@ static void seed(void)
     }
 }
 
-static void factory(void)
+static void factory(const char *argument)
 {
     uint8_t bytes[FACTORY_BYTES] = {0};
     corely_status_t status = corely_device_factory(bytes, sizeof(bytes));
+
+    (void)argument;
 
     if (status == CORELY_OK)
     {
@@ -184,9 +201,11 @@ static corely_status_t copy_image(bool damaged)
     return (status == CORELY_OK) ? corely_ota_finish() : status;
 }
 
-static void update(void)
+static void update(const char *argument)
 {
     corely_status_t status = copy_image(false);
+
+    (void)argument;
 
     if (status == CORELY_OK)
     {
@@ -195,28 +214,50 @@ static void update(void)
     printf("update %s\n", corely_status_name(status));
 }
 
-static void damaged(void)
+static void damaged(const char *argument)
 {
+    (void)argument;
     printf("damaged %s\n", corely_status_name(copy_image(true)));
     printf("try %s\n", corely_status_name(corely_ota_try("damaged")));
 }
 
-static void confirm(void)
+static void confirm(const char *argument)
 {
+    (void)argument;
     printf("confirm %s\n", corely_status_name(corely_ota_confirm()));
 }
 
-static void back(void)
+static void back(const char *argument)
 {
+    (void)argument;
     corely_ota_roll_back("the trial failed");
     printf("stayed\n");
 }
 
 static const command_t commands[] = {
-    {"unit", unit},       {"restart", restart}, {"abort", abort_now}, {"fault", fault},
-    {"hang", hang},       {"sleep", sleep},     {"crash", crash},     {"forget", forget},
-    {"count", count},     {"seed", seed},       {"factory", factory}, {"update", update},
-    {"damaged", damaged}, {"confirm", confirm}, {"back", back},
+    {"net", network_start},
+    {"heap", network_heap},
+    {"time", network_time},
+    {"get", network_get},
+    {"public", network_public},
+    {"post", network_post},
+    {"sink", network_sink},
+    {"together", network_together},
+    {"unit", unit},
+    {"restart", restart},
+    {"abort", abort_now},
+    {"fault", fault},
+    {"hang", hang},
+    {"sleep", sleep},
+    {"crash", crash},
+    {"forget", forget},
+    {"count", count},
+    {"seed", seed},
+    {"factory", factory},
+    {"update", update},
+    {"damaged", damaged},
+    {"confirm", confirm},
+    {"back", back},
 };
 
 static void read_line(char line[LINE_BYTES])
@@ -244,13 +285,21 @@ static void read_line(char line[LINE_BYTES])
     }
 }
 
-static void run(const char *line)
+static void run(char *line)
 {
+    char *space = strchr(line, ' ');
+    const char *argument = "";
+
+    if (space != NULL)
+    {
+        *space = '\0';
+        argument = &space[1];
+    }
     for (size_t i = 0U; i < (sizeof(commands) / sizeof(commands[0])); i++)
     {
         if (strcmp(line, commands[i].name) == 0)
         {
-            commands[i].run();
+            commands[i].run(argument);
         }
     }
 }

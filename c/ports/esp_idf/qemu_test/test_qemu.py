@@ -2,13 +2,17 @@ import os
 import re
 import shutil
 import tempfile
+import time
 import unittest
 import zlib
 from pathlib import Path
 
 import qemu
+import servers
 
 BUILD = Path(os.environ["QEMU_BUILD"])
+CERTS = Path(os.environ["QEMU_CERTS"])
+SOME_TIME = 1796774400
 PAGE = 4096
 NVS_AT = 0x11000
 NVS_PAGES = 16
@@ -237,6 +241,120 @@ class Updates(QemuTest):
         self.stop()
         self.patch(APP_0_AT + PAGE, b"\x00" * PAGE)
         self.assertEqual(self.start()["slot"], "ota_1")
+
+
+class Network(QemuTest):
+    def setUp(self):
+        super().setUp()
+        self.dns = self.serve(servers.Dns())
+        self.start()
+        self.board.ask("net", "net ")
+        self.assertEqual(self.board.wait("https "), "https ok")
+
+    def serve(self, server):
+        self.addCleanup(server.close)
+        return server
+
+    def https(self, chain):
+        return self.serve(servers.Https(CERTS, chain))
+
+    def ask(self, command, url):
+        return fields(self.board.ask("%s %s" % (command, url), "answer "))
+
+    def test_a_pinned_host_answers(self):
+        answer = self.ask("get", self.https("pinned").url("/hello"))
+        self.assertEqual(answer["status"], "ok")
+        self.assertEqual((answer["code"], answer["body"], answer["note"]),
+                         ("200", "hello", "noted"))
+
+    def test_a_body_and_headers_are_sent(self):
+        answer = self.ask("post", self.https("pinned").url("/"))
+        self.assertEqual((answer["code"], answer["body"]), ("201", "board from the board"))
+
+    def test_a_chunked_answer_is_joined(self):
+        self.assertEqual(self.ask("get", self.https("pinned").url("/chunked"))["body"], "in two go")
+
+    def test_a_host_with_another_root_is_refused(self):
+        for chain in ("public", "stranger"):
+            self.assertEqual(self.ask("get", self.https(chain).url("/hello"))["status"], "auth")
+
+    def test_a_host_with_another_name_is_refused(self):
+        url = self.https("pinned").url("/hello", "another.test")
+        self.assertEqual(self.ask("get", url)["status"], "auth")
+
+    def test_public_roots_reach_a_public_host_and_no_stranger(self):
+        self.assertEqual(self.ask("public", self.https("public").url("/hello"))["status"], "ok")
+        self.assertEqual(self.ask("public", self.https("stranger").url("/hello"))["status"], "auth")
+
+    def test_a_public_name_is_checked_too(self):
+        url = self.https("public").url("/hello", "another.test")
+        self.assertEqual(self.ask("public", url)["status"], "auth")
+
+    def test_pinned_roots_come_back_after_public_ones(self):
+        url = self.https("public").url("/hello")
+        self.assertEqual(self.ask("public", url)["status"], "ok")
+        self.assertEqual(self.ask("get", url)["status"], "auth")
+
+    def test_a_redirect_is_not_followed(self):
+        self.assertEqual(self.ask("get", self.https("pinned").url("/redirect"))["code"], "302")
+
+    def test_a_big_body_goes_to_a_sink_and_not_a_buffer(self):
+        url = self.https("pinned").url("/big")
+        self.assertEqual(self.ask("get", url)["status"], "too_large")
+        answer = self.ask("sink", url)
+        self.assertEqual((answer["status"], answer["sunk"]), ("ok", str(servers.BIG)))
+
+    def test_a_host_that_goes_quiet_times_out(self):
+        self.assertEqual(self.ask("get", self.https("pinned").url("/silent"))["status"], "timeout")
+        self.assertEqual(self.ask("get", self.serve(servers.Silent()).url())["status"], "timeout")
+
+    def test_a_host_that_is_not_there_has_no_link(self):
+        self.assertEqual(self.ask("get", "https://nowhere.test/")["status"], "no_link")
+        self.assertEqual(self.ask("get", "https://device.test:9/")["status"], "no_link")
+
+    def test_a_bad_address_is_refused(self):
+        self.assertEqual(self.ask("get", "http://device.test/")["status"], "invalid")
+
+    def test_one_request_at_a_time(self):
+        url = self.serve(servers.Silent()).url()
+        answer = fields(self.board.ask("together " + url, "together "))
+        self.assertEqual((answer["first"], answer["second"]), ("ok", "state"))
+        self.assertEqual(self.board.wait("finished "), "finished timeout")
+
+    def test_requests_give_back_their_memory(self):
+        url = self.https("pinned").url("/hello")
+        self.ask("get", url)
+        time.sleep(1)
+        before = int(self.board.ask("heap", "heap ").split()[1])
+        for _ in range(10):
+            self.assertEqual(self.ask("get", url)["status"], "ok")
+        self.ask("get", self.https("stranger").url("/hello"))
+        time.sleep(1)
+        after = int(self.board.ask("heap", "heap ").split()[1])
+        self.assertGreater(after, before - 2048)
+
+    def test_the_time_is_heard(self):
+        self.serve(servers.Ntp(SOME_TIME))
+        self.board.ask("time", "time ok")
+        self.assertEqual(self.board.wait("heard "), "heard %d" % SOME_TIME)
+
+    def test_the_time_is_asked_for_again_when_an_answer_is_lost(self):
+        self.serve(servers.Ntp(SOME_TIME)).lose = 2
+        self.board.ask("time", "time ok")
+        self.assertEqual(self.board.wait("heard "), "heard %d" % SOME_TIME)
+
+    def test_a_forged_time_is_ignored(self):
+        self.serve(servers.Ntp(SOME_TIME)).forge = True
+        self.board.ask("time", "time ok")
+        self.assertEqual(self.board.wait("heard "), "heard %d" % SOME_TIME)
+
+    def test_a_server_that_never_answers_is_given_up(self):
+        ntp = self.serve(servers.Ntp(SOME_TIME))
+        ntp.lose = 99
+        self.board.ask("time", "time ok")
+        with self.assertRaises(qemu.Timeout):
+            self.board.wait("heard ", 10)
+        self.assertEqual(ntp.asked, 3)
 
 
 if __name__ == "__main__":
