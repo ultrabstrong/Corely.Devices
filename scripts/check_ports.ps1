@@ -17,7 +17,7 @@ function Wait-FreeMemory([double]$MinimumGB = 2) {
 
 Wait-FreeMemory
 docker run --rm --volume "${root}:/work" --workdir /work $idfImage bash scripts/check_ports.sh esp_idf
-if ($LASTEXITCODE -ne 0) { throw 'The ESP-IDF build failed' }
+if ($LASTEXITCODE -ne 0) { throw 'The ESP-IDF build or its emulator tests failed' }
 
 docker build --quiet --tag $picoImage (Join-Path $root 'scripts/docker/pico')
 if ($LASTEXITCODE -ne 0) { throw 'The Pico image did not build' }
@@ -26,4 +26,4 @@ Wait-FreeMemory
 docker run --rm --volume "${root}:/work" $picoImage bash scripts/check_ports.sh pico_sdk
 if ($LASTEXITCODE -ne 0) { throw 'The Pico SDK build failed' }
 
-Write-Host 'Both ports build.'
+Write-Host 'Both ports build, and the ESP-IDF one passes in the emulator.'

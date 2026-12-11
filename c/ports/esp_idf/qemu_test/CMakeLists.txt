@@ -5,4 +5,4 @@ set(COMPONENTS main)
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 
-project(corely_devices_build_check)
+project(corely_devices_qemu_test)
