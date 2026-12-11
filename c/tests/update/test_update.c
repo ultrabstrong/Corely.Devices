@@ -254,12 +254,15 @@ static void test_a_failed_release_waits_a_day_then_three_then_for_another(void)
     TEST_ASSERT_TRUE(corely_trials_allow(&trials, "1.0.0", 5000));
 }
 
-static void test_a_failure_dated_in_the_future_holds_nothing_back(void)
+static void test_a_failure_dated_ahead_of_the_clock_waits_no_longer_than_any_other(void)
 {
+    const int64_t day = 86400;
     corely_trials_t trials = {0};
 
     TEST_ASSERT_EQUAL(CORELY_OK, corely_trials_fail(&trials, "1.0.0", 1000));
-    TEST_ASSERT_TRUE(corely_trials_allow(&trials, "1.0.0", 999));
+    TEST_ASSERT_FALSE(corely_trials_allow(&trials, "1.0.0", 999));
+    TEST_ASSERT_FALSE(corely_trials_allow(&trials, "1.0.0", 1001 - day));
+    TEST_ASSERT_TRUE(corely_trials_allow(&trials, "1.0.0", 1000 - day));
 }
 
 static void test_trials_refuse_what_they_cannot_hold(void)
@@ -288,7 +291,7 @@ int main(void)
     RUN_TEST(test_image_check_finishes_once_and_refuses_bad_arguments);
     RUN_TEST(test_a_release_never_tried_is_allowed);
     RUN_TEST(test_a_failed_release_waits_a_day_then_three_then_for_another);
-    RUN_TEST(test_a_failure_dated_in_the_future_holds_nothing_back);
+    RUN_TEST(test_a_failure_dated_ahead_of_the_clock_waits_no_longer_than_any_other);
     RUN_TEST(test_trials_refuse_what_they_cannot_hold);
     return UNITY_END();
 }

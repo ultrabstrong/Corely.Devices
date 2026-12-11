@@ -4,15 +4,15 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
+#include "corely/emulator.h"
 #include "corely/port/https.h"
+#include "corely/port/ota.h"
 #include "corely/port/sntp.h"
+#include "corely/port/wifi.h"
 #include "corely/status.h"
-#include "esp_eth.h"
-#include "esp_eth_mac_openeth.h"
-#include "esp_event.h"
-#include "esp_netif.h"
 #include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -33,43 +33,39 @@ static char note[NOTE_BYTES];
 static corely_https_result_t result;
 static size_t sunk;
 
-static void on_address(void *context, esp_event_base_t base, int32_t id, void *data)
+static void must(corely_status_t status)
 {
-    const ip_event_got_ip_t *got = (const ip_event_got_ip_t *)data;
-
-    (void)context;
-    (void)base;
-    (void)id;
-    printf("net " IPSTR "\n", IP2STR(&got->ip_info.ip));
-    (void)xSemaphoreGive(linked);
+    if (status != CORELY_OK)
+    {
+        printf("failed %s\n", corely_status_name(status));
+    }
 }
 
-static void start_ethernet(void)
+static void on_wifi(void *context, const corely_wifi_event_t *event)
 {
-    eth_mac_config_t mac_config = ETH_MAC_DEFAULT_CONFIG();
-    eth_phy_config_t phy_config = ETH_PHY_DEFAULT_CONFIG();
-    esp_netif_config_t netif_config = ESP_NETIF_DEFAULT_ETH();
-    esp_eth_handle_t ethernet = NULL;
-
-    phy_config.autonego_timeout_ms = 100U;
-    esp_eth_config_t config = ETH_DEFAULT_CONFIG(esp_eth_mac_new_openeth(&mac_config),
-                                                 esp_eth_phy_new_generic(&phy_config));
-    ESP_ERROR_CHECK(esp_eth_driver_install(&config, &ethernet));
-    esp_netif_t *netif = esp_netif_new(&netif_config);
-    ESP_ERROR_CHECK(esp_netif_attach(netif, esp_eth_new_netif_glue(ethernet)));
-    ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_ETH_GOT_IP, on_address, NULL));
-    ESP_ERROR_CHECK(esp_eth_start(ethernet));
+    (void)context;
+    if (event->signal == CORELY_WIFI_JOINED)
+    {
+        (void)xSemaphoreGive(linked);
+    }
 }
 
 void network_start(const char *argument)
 {
+    const corely_wifi_config_t config = {.callback = on_wifi};
+    const corely_wifi_join_t join = {.ssid = CORELY_EMULATOR_SSID,
+                                     .ssid_length = sizeof(CORELY_EMULATOR_SSID) - 1U,
+                                     .timeout_ms = WAIT_TICKS};
+    char address[CORELY_WIFI_IP_MAX + 1U] = "";
+
     (void)argument;
     linked = xSemaphoreCreateBinary();
     answered = xSemaphoreCreateBinary();
-    ESP_ERROR_CHECK(esp_netif_init());
-    ESP_ERROR_CHECK(esp_event_loop_create_default());
-    start_ethernet();
+    must(corely_wifi_init(&config));
+    must(corely_wifi_join(&join));
     (void)xSemaphoreTake(linked, WAIT_TICKS);
+    must(corely_wifi_ip(address));
+    printf("net %s\n", address);
     printf("https %s\n",
            corely_status_name(corely_https_init(roots_start, (size_t)(roots_end - roots_start))));
 }
@@ -105,6 +101,13 @@ static corely_status_t count_bytes(void *context, const uint8_t *data, size_t le
     (void)data;
     sunk += length;
     return CORELY_OK;
+}
+
+static corely_status_t to_flash(void *context, const uint8_t *data, size_t length)
+{
+    (void)context;
+    sunk += length;
+    return corely_ota_write(data, length);
 }
 
 static const corely_https_wanted_t wanted[] = {{"X-Note", note, sizeof(note)}};
@@ -173,6 +176,29 @@ void network_sink(const char *argument)
 
     request.sink = count_bytes;
     perform(&request);
+}
+
+void network_install(const char *argument)
+{
+    corely_https_request_t request = {0};
+    char *url = strchr(argument, ' ');
+    uint32_t size = (uint32_t)strtoul(argument, NULL, 10);
+    corely_status_t status = corely_ota_begin(size);
+
+    if ((status != CORELY_OK) || (url == NULL))
+    {
+        printf("install %s\n", corely_status_name(status));
+        return;
+    }
+    request = a_get(&url[1]);
+    request.sink = to_flash;
+    perform(&request);
+    status = corely_ota_finish();
+    if (status == CORELY_OK)
+    {
+        status = corely_ota_try("installed");
+    }
+    printf("install %s\n", corely_status_name(status));
 }
 
 void network_together(const char *argument)

@@ -15,6 +15,8 @@ void network_post(const char *argument);
 
 void network_sink(const char *argument);
 
+void network_install(const char *argument);
+
 void network_together(const char *argument);
 
 #endif

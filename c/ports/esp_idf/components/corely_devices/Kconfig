@@ -1,0 +1,10 @@
+menu "Corely.Devices"
+
+    config CORELY_SEALED_IDENTITY
+        bool "Keep the device's identity seed in eFuse KEY4"
+        default n
+        help
+            The seed is the HMAC of a fixed label under KEY4, which is made on the first run and can
+            never be read. Burning it is permanent. Without this the seed is a record in NVS.
+
+endmenu

@@ -1,7 +1,10 @@
 import queue
+import shutil
 import subprocess
+import tempfile
 import threading
 import time
+from pathlib import Path
 
 FLASH_BYTES = 4 * 1024 * 1024
 EFUSE_BYTES = 1024
@@ -14,19 +17,53 @@ class Timeout(Exception):
     pass
 
 
-def fresh_efuses(factory=b""):
+def fresh_efuses():
     fuses = bytearray(EFUSE_BYTES)
     fuses[CHIP_BLOCK + 14] = 1 << 2
     fuses[CHIP_BLOCK + 23] = 1
-    fuses[USER_BLOCK:USER_BLOCK + len(factory)] = factory
     return bytes(fuses)
 
 
-def merge(build, flash):
+class Template:
+    def __init__(self, build, certs=None):
+        self.build = Path(build)
+        self.certs = certs
+        self.folder = Path(tempfile.mkdtemp())
+        self.flash = self.folder / "flash.bin"
+        self.efuses = self.folder / "efuses.bin"
+        self.efuses.write_bytes(fresh_efuses())
+        self._merge(["0x0", self._bootloader()] if certs else [])
+        if certs:
+            board = Board(self.flash, self.efuses)
+            board.wait("boot slot=", BOOT_SECONDS * 2)
+            board.ask("seed", "seed ")
+            board.close()
+
+    def _bootloader(self):
+        output = self.folder / "bootloader.bin"
+        sign(self.build / "bootloader" / "bootloader.bin", self.certs / "backup-signing.pem",
+             output, "--append-signatures")
+        return str(output)
+
+    def _merge(self, extra):
+        subprocess.run(
+            ["python", "-m", "esptool", "--chip=esp32c3", "merge-bin",
+             "--output=%s" % self.flash, "--pad-to-size=4MB", *extra, "@flash_args"],
+            cwd=self.build, check=True, stdout=subprocess.DEVNULL)
+
+    def copy(self, flash, efuses):
+        shutil.copy(self.flash, flash)
+        shutil.copy(self.efuses, efuses)
+
+    def remove(self):
+        shutil.rmtree(self.folder)
+
+
+def sign(image, key, output, *options):
     subprocess.run(
-        ["python", "-m", "esptool", "--chip=esp32c3", "merge-bin", "--output=%s" % flash.resolve(),
-         "--pad-to-size=4MB", "@flash_args"],
-        cwd=build, check=True, stdout=subprocess.DEVNULL)
+        ["python", "-m", "espsecure", "sign-data", "--version", "2", "--keyfile", str(key),
+         "--output", str(output), *options, str(image)],
+        check=True, stdout=subprocess.DEVNULL)
 
 
 class Board:

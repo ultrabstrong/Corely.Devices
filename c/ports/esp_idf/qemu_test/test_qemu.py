@@ -12,6 +12,7 @@ import servers
 
 BUILD = Path(os.environ["QEMU_BUILD"])
 CERTS = Path(os.environ["QEMU_CERTS"])
+SECURED = os.environ.get("QEMU_SECURED") == "1"
 SOME_TIME = 1796774400
 PAGE = 4096
 NVS_AT = 0x11000
@@ -33,16 +34,24 @@ def nvs_header(state, sequence, nvs_format):
     return state.to_bytes(4, "little") + checked + crc.to_bytes(4, "little")
 
 
+def make_template():
+    return qemu.Template(BUILD, CERTS if SECURED else None)
+
+
+def setUpModule():
+    global template
+    template = make_template()
+    unittest.addModuleCleanup(template.remove)
+
+
 class QemuTest(unittest.TestCase):
-    factory = b""
 
     def setUp(self):
         self.folder = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.folder)
         self.flash = self.folder / "flash.bin"
         self.efuses = self.folder / "efuses.bin"
-        qemu.merge(BUILD, self.flash)
-        self.efuses.write_bytes(qemu.fresh_efuses(self.factory))
+        template.copy(self.flash, self.efuses)
         self.board = None
         self.addCleanup(self.stop)
 
@@ -142,7 +151,9 @@ class Storage(QemuTest):
         self.start()
         first = self.board.ask("seed", "seed ")
         self.stop()
-        qemu.merge(BUILD, self.flash)
+        other = make_template()
+        self.addCleanup(other.remove)
+        other.copy(self.flash, self.efuses)
         self.start()
         self.assertNotEqual(self.board.ask("seed", "seed "), first)
 
@@ -165,13 +176,13 @@ class Storage(QemuTest):
         self.start()
         self.assertIn("not_found", self.board.ask("factory", "factory "))
 
-
-class Factory(QemuTest):
-    factory = bytes(range(1, 26))
-
     def test_the_factory_block_is_read(self):
+        data = bytes(range(1, 26))
+        with self.efuses.open("r+b") as fuses:
+            fuses.seek(qemu.USER_BLOCK)
+            fuses.write(data)
         self.start()
-        self.assertEqual(self.board.ask("factory", "factory "), "factory " + self.factory.hex())
+        self.assertEqual(self.board.ask("factory", "factory "), "factory " + data.hex())
 
 
 class Updates(QemuTest):
@@ -243,7 +254,7 @@ class Updates(QemuTest):
         self.assertEqual(self.start()["slot"], "ota_1")
 
 
-class Network(QemuTest):
+class NetworkTest(QemuTest):
     def setUp(self):
         super().setUp()
         self.dns = self.serve(servers.Dns())
@@ -258,6 +269,8 @@ class Network(QemuTest):
     def https(self, chain):
         return self.serve(servers.Https(CERTS, chain))
 
+
+class Network(NetworkTest):
     def ask(self, command, url):
         return fields(self.board.ask("%s %s" % (command, url), "answer "))
 
@@ -335,18 +348,15 @@ class Network(QemuTest):
 
     def test_the_time_is_heard(self):
         self.serve(servers.Ntp(SOME_TIME))
-        self.board.ask("time", "time ok")
-        self.assertEqual(self.board.wait("heard "), "heard %d" % SOME_TIME)
+        self.assertEqual(self.board.ask("time", "heard "), "heard %d" % SOME_TIME)
 
     def test_the_time_is_asked_for_again_when_an_answer_is_lost(self):
         self.serve(servers.Ntp(SOME_TIME)).lose = 2
-        self.board.ask("time", "time ok")
-        self.assertEqual(self.board.wait("heard "), "heard %d" % SOME_TIME)
+        self.assertEqual(self.board.ask("time", "heard "), "heard %d" % SOME_TIME)
 
     def test_a_forged_time_is_ignored(self):
         self.serve(servers.Ntp(SOME_TIME)).forge = True
-        self.board.ask("time", "time ok")
-        self.assertEqual(self.board.wait("heard "), "heard %d" % SOME_TIME)
+        self.assertEqual(self.board.ask("time", "heard "), "heard %d" % SOME_TIME)
 
     def test_a_server_that_never_answers_is_given_up(self):
         ntp = self.serve(servers.Ntp(SOME_TIME))

@@ -4,16 +4,13 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "corely/port/rand.h"
 #include "corely/status.h"
 #include "esp_efuse.h"
 #include "esp_efuse_chip.h"
 #include "esp_err.h"
 #include "esp_mac.h"
 #include "esp_system.h"
-#include "records.h"
 
-#define SEED_KEY "seed"
 #define FACTORY_BYTES 25U
 #define BITS_PER_BYTE 8U
 
@@ -24,30 +21,6 @@ corely_status_t corely_device_mac(uint8_t out[CORELY_DEVICE_MAC_BYTES])
         return CORELY_E_INVALID;
     }
     return (esp_efuse_mac_get_default(out) == ESP_OK) ? CORELY_OK : CORELY_E_IO;
-}
-
-corely_status_t corely_device_seed(uint8_t out[CORELY_DEVICE_SEED_BYTES])
-{
-    size_t length = 0U;
-
-    if (out == NULL)
-    {
-        return CORELY_E_INVALID;
-    }
-    corely_status_t status =
-        esp_record_get(ESP_RECORDS_DEVICE, SEED_KEY, out, CORELY_DEVICE_SEED_BYTES, &length);
-    if ((status == CORELY_OK) && (length != CORELY_DEVICE_SEED_BYTES))
-    {
-        return CORELY_E_IO;
-    }
-    if (status != CORELY_E_NOT_FOUND)
-    {
-        return status;
-    }
-    status = corely_rand_fill(out, CORELY_DEVICE_SEED_BYTES);
-    return (status == CORELY_OK)
-               ? esp_record_set(ESP_RECORDS_DEVICE, SEED_KEY, out, CORELY_DEVICE_SEED_BYTES)
-               : status;
 }
 
 corely_status_t corely_device_factory(uint8_t *out, size_t length)

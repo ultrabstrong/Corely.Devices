@@ -11,6 +11,8 @@
 #include "esp_system.h"
 #include "notes.h"
 
+#define ENCRYPTED_BLOCK_BYTES 16U
+
 static const esp_partition_t *spare;
 static esp_ota_handle_t handle;
 static uint32_t image;
@@ -77,9 +79,14 @@ corely_status_t corely_ota_write(const uint8_t *data, size_t length)
     return CORELY_OK;
 }
 
+static uint32_t settled(void)
+{
+    return open ? (written - (written % ENCRYPTED_BLOCK_BYTES)) : written;
+}
+
 corely_status_t corely_ota_read(uint32_t offset, uint8_t *out, size_t length)
 {
-    if ((offset > written) || (length > (written - offset)))
+    if ((offset > settled()) || (length > (settled() - offset)))
     {
         return CORELY_E_INVALID;
     }

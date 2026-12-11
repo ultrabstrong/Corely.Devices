@@ -1,7 +1,7 @@
 nvs,data,nvs,0x11000,64K,
 otadata,data,ota,0x21000,8K,
-coredump,data,coredump,0x23000,64K,
+coredump,data,coredump,0x23000,64K,encrypted
 ota_0,app,ota_0,0x40000,1664K,
 ota_1,app,ota_1,0x1E0000,1664K,
-held,data,0x40,0x380000,32K,
-log,data,0x41,0x388000,224K,
+held,data,0x40,0x380000,32K,encrypted
+log,data,0x41,0x388000,224K,encrypted

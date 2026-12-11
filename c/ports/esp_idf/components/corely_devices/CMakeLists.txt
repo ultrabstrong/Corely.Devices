@@ -12,6 +12,7 @@ set(CORELY_ESP_FILES
     rand.c
     records.c
     return_address.c
+    seed.c
     sha256.c
     sntp.c
     store.c
@@ -31,11 +32,13 @@ idf_component_register(
         "${CORELY_ESP_DIR}/include"
     PRIV_REQUIRES
         app_update
+        bootloader_support
         efuse
         esp_driver_usb_serial_jtag
         esp_hw_support
         esp_netif
         esp_partition
+        esp_security
         esp_system
         esp_timer
         espcoredump

@@ -496,5 +496,6 @@ bool corely_trials_allow(const corely_trials_t *trials, const char *version, int
         return false;
     }
     int64_t wait = (trials->failed == 1U) ? DAY_S : (SECOND_WAIT_DAYS * DAY_S);
-    return (unix_seconds < trials->failed_at) || ((unix_seconds - trials->failed_at) >= wait);
+    int64_t passed = unix_seconds - trials->failed_at;
+    return (passed >= wait) || (passed <= -wait);
 }

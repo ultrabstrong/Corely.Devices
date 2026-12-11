@@ -13,8 +13,12 @@
 #include "corely/port/store.h"
 #include "corely/port/watchdog.h"
 #include "corely/status.h"
+#include "esp_efuse.h"
+#include "esp_efuse_table.h"
+#include "esp_flash_encrypt.h"
 #include "esp_ota_ops.h"
 #include "esp_partition.h"
+#include "esp_secure_boot.h"
 #include "network.h"
 #include "port_tests.h"
 
@@ -156,9 +160,14 @@ static void seed(const char *argument)
 
     (void)argument;
 
-    if (corely_device_seed(bytes) == CORELY_OK)
+    corely_status_t status = corely_device_seed(bytes);
+    if (status == CORELY_OK)
     {
         print_hex("seed", bytes, sizeof(bytes));
+    }
+    else
+    {
+        printf("seed %s\n", corely_status_name(status));
     }
 }
 
@@ -177,6 +186,30 @@ static void factory(const char *argument)
     {
         printf("factory %s\n", corely_status_name(status));
     }
+}
+
+static void security(const char *argument)
+{
+    (void)argument;
+    printf("security boot=%d release=%d download=%d fixed=%d keys=", esp_secure_boot_enabled(),
+           esp_get_flash_encryption_mode() == ESP_FLASH_ENC_MODE_RELEASE,
+           esp_efuse_read_field_bit(ESP_EFUSE_ENABLE_SECURITY_DOWNLOAD),
+           esp_efuse_read_field_bit(ESP_EFUSE_WR_DIS_RD_DIS));
+    for (int block = EFUSE_BLK_KEY0; block < EFUSE_BLK_KEY_MAX; block++)
+    {
+        printf("%d%s,", (int)esp_efuse_get_key_purpose((esp_efuse_block_t)block),
+               esp_efuse_get_key_dis_read((esp_efuse_block_t)block) ? "hidden" : "");
+    }
+    printf("\n");
+}
+
+static void key(const char *argument)
+{
+    uint8_t bytes[CORELY_DEVICE_SEED_BYTES] = {0};
+
+    (void)argument;
+    (void)esp_efuse_read_block(EFUSE_BLK_KEY4, bytes, 0U, sizeof(bytes) * 8U);
+    print_hex("key", bytes, sizeof(bytes));
 }
 
 static corely_status_t copy_image(bool damaged)
@@ -243,6 +276,9 @@ static const command_t commands[] = {
     {"post", network_post},
     {"sink", network_sink},
     {"together", network_together},
+    {"install", network_install},
+    {"key", key},
+    {"security", security},
     {"unit", unit},
     {"restart", restart},
     {"abort", abort_now},

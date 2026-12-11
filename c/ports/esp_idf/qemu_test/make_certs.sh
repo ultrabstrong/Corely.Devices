@@ -15,4 +15,9 @@ for root in pinned public stranger; do
         -extfile <(printf 'subjectAltName=DNS:device.test\n') -out "$root-host.pem"
 done
 
+for signer in working backup stranger; do
+    openssl genrsa -traditional -out "$signer-signing.pem" 3072
+done
+
+printf 'CONFIG_SECURE_BOOT_SIGNING_KEY="%s/working-signing.pem"\n' "$PWD" > sdkconfig.signing
 printf 'CONFIG_MBEDTLS_CUSTOM_CERTIFICATE_BUNDLE_PATH="%s/public.pem"\n' "$PWD" > sdkconfig.certs

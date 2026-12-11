@@ -96,7 +96,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path == "/redirect":
+        if self.path in self.server.files:
+            self.answer(200, self.server.files[self.path])
+        elif self.path == "/redirect":
             self.answer(302, b"", Location="/hello")
         elif self.path == "/big":
             self.answer(200, b"x" * BIG)
@@ -121,6 +123,7 @@ class Https(socketserver.ThreadingTCPServer):
 
     def __init__(self, certs, chain):
         super().__init__((HOST, 0), Handler)
+        self.files = {}
         self.context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         self.context.load_cert_chain(certs / (chain + "-host.pem"), certs / (chain + "-host.key"))
         threading.Thread(target=self.serve_forever, daemon=True).start()

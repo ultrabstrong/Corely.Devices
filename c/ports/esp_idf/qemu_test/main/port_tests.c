@@ -12,6 +12,7 @@
 #include "corely/port/sha256.h"
 #include "corely/port/store.h"
 #include "corely/ring.h"
+#include "emulator_tests.h"
 #include "unity.h"
 
 #define STACK_BYTES 3072U
@@ -308,17 +309,17 @@ static void an_update_is_checked_before_it_starts(void)
 
 static void an_update_takes_only_its_own_size(void)
 {
-    uint8_t start[4] = {0xE9U, 0U, 0U, 0U};
-    uint8_t out[4] = {0};
+    uint8_t start[32] = {0xE9U};
+    uint8_t out[16] = {0};
 
     TEST_ASSERT_EQUAL(CORELY_OK, corely_ota_begin(sizeof(start)));
     TEST_ASSERT_EQUAL(CORELY_E_TOO_LARGE, corely_ota_write(start, sizeof(start) + 1U));
-    TEST_ASSERT_EQUAL(CORELY_OK, corely_ota_write(start, 2U));
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_ota_write(start, 20U));
     TEST_ASSERT_EQUAL(CORELY_E_STATE, corely_ota_finish());
-    TEST_ASSERT_EQUAL(CORELY_OK, corely_ota_write(&start[2], 2U));
     TEST_ASSERT_EQUAL(CORELY_OK, corely_ota_read(0U, out, sizeof(out)));
     TEST_ASSERT_EQUAL_MEMORY(start, out, sizeof(out));
-    TEST_ASSERT_EQUAL(CORELY_E_INVALID, corely_ota_read(1U, out, sizeof(out)));
+    TEST_ASSERT_EQUAL(CORELY_E_INVALID, corely_ota_read(4U, out, sizeof(out)));
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_ota_write(&start[20], 12U));
     TEST_ASSERT_EQUAL(CORELY_E_REFUSED, corely_ota_finish());
     TEST_ASSERT_EQUAL(CORELY_E_STATE, corely_ota_try("never"));
 }
@@ -347,5 +348,6 @@ int run_port_tests(void)
     RUN_TEST(time_passes);
     RUN_TEST(an_update_is_checked_before_it_starts);
     RUN_TEST(an_update_takes_only_its_own_size);
+    run_emulator_tests();
     return UNITY_END();
 }
