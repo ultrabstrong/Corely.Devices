@@ -31,7 +31,7 @@
 #define GAIN_CORRECTED 2U
 #define MICRO_PER_MILLI 1000U
 #define MILLI_PER_LUX 1000.0F
-#define LUX_BELIEVABLE 200000.0F
+#define LUX_MAX ((float)CORELY_VEML7700_MILLILUX_MAX / MILLI_PER_LUX)
 #define HALF 0.5F
 #define CORRECTION_A 6.0135e-13F
 #define CORRECTION_B (-9.3924e-9F)
@@ -122,7 +122,7 @@ static float corrected(float lux)
            (CORRECTION_D + (lux * (CORRECTION_C + (lux * (CORRECTION_B + (lux * CORRECTION_A))))));
 }
 
-static corely_status_t to_millilux(corely_light_reading_t *reading)
+static void to_millilux(corely_light_reading_t *reading)
 {
     uint32_t microlux_per_count = FINEST_MICROLUX * gain_steps_finer[reading->gain_step] *
                                   (LONGEST_MS / time_ms(reading->time_step));
@@ -133,13 +133,9 @@ static corely_status_t to_millilux(corely_light_reading_t *reading)
     {
         lux = corrected(lux);
     }
-    if ((lux > LUX_BELIEVABLE) ||
-        ((reading->counts == COUNTS_FULL) && (reading->time_step == TIME_SHORTEST)))
-    {
-        return CORELY_E_TOO_LARGE;
-    }
-    reading->millilux = (uint32_t)((lux * MILLI_PER_LUX) + HALF);
-    return CORELY_OK;
+    reading->saturated = (lux > LUX_MAX) || (reading->counts == COUNTS_FULL);
+    reading->millilux = reading->saturated ? CORELY_VEML7700_MILLILUX_MAX
+                                           : (uint32_t)((lux * MILLI_PER_LUX) + HALF);
 }
 
 static corely_status_t range_up(corely_light_reading_t *reading)
@@ -184,6 +180,7 @@ corely_status_t corely_veml7700_read(corely_light_reading_t *reading)
     reading->gain_step = GAIN_LOWEST;
     reading->time_step = TIME_START;
     reading->millilux = 0U;
+    reading->saturated = false;
     corely_status_t status = measure(reading);
     if (status == CORELY_OK)
     {
@@ -200,7 +197,7 @@ corely_status_t corely_veml7700_read(corely_light_reading_t *reading)
     }
     if (status == CORELY_OK)
     {
-        status = to_millilux(reading);
+        to_millilux(reading);
     }
     return status;
 }

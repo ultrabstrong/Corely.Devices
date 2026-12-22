@@ -153,10 +153,27 @@ static void test_bright_light_shortens_the_integration_time_and_is_corrected(voi
     TEST_ASSERT_EQUAL(CORELY_OK, corely_veml7700_read(&reading));
     played_all();
     TEST_ASSERT_UINT32_WITHIN(20U, 18249756U, reading.millilux);
+    TEST_ASSERT_FALSE(reading.saturated);
     TEST_ASSERT_EQUAL_INT8(-2, reading.time_step);
 }
 
-static void test_a_saturated_reading_is_too_large(void)
+static void test_light_past_the_range_reads_as_its_top(void)
+{
+    corely_light_reading_t reading;
+
+    measured(GAIN_EIGHTH | TIME_100, 0xFFFFU);
+    measured(GAIN_EIGHTH | TIME_50, 0xFFFFU);
+    measured(GAIN_EIGHTH | TIME_25, 30000U);
+    write_word(0x00U, SHUT_DOWN);
+    play();
+
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_veml7700_read(&reading));
+    played_all();
+    TEST_ASSERT_EQUAL_UINT32(CORELY_VEML7700_MILLILUX_MAX, reading.millilux);
+    TEST_ASSERT_TRUE(reading.saturated);
+}
+
+static void test_a_saturated_sensor_reads_as_the_top_of_its_range(void)
 {
     corely_light_reading_t reading;
 
@@ -166,8 +183,10 @@ static void test_a_saturated_reading_is_too_large(void)
     write_word(0x00U, SHUT_DOWN);
     play();
 
-    TEST_ASSERT_EQUAL(CORELY_E_TOO_LARGE, corely_veml7700_read(&reading));
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_veml7700_read(&reading));
     played_all();
+    TEST_ASSERT_EQUAL_UINT32(CORELY_VEML7700_MILLILUX_MAX, reading.millilux);
+    TEST_ASSERT_TRUE(reading.saturated);
 }
 
 static void test_a_bus_failure_still_shuts_the_sensor_down(void)
@@ -193,7 +212,8 @@ int main(void)
     RUN_TEST(test_moderate_light_raises_the_gain_and_matches_vishay_example);
     RUN_TEST(test_darkness_climbs_every_gain_then_every_integration_time);
     RUN_TEST(test_bright_light_shortens_the_integration_time_and_is_corrected);
-    RUN_TEST(test_a_saturated_reading_is_too_large);
+    RUN_TEST(test_light_past_the_range_reads_as_its_top);
+    RUN_TEST(test_a_saturated_sensor_reads_as_the_top_of_its_range);
     RUN_TEST(test_a_bus_failure_still_shuts_the_sensor_down);
     return UNITY_END();
 }

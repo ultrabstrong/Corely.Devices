@@ -17,14 +17,17 @@
 #define DEVICE_ID 0x50U
 #define POWER_OFF 0x00U
 #define POWER_AND_ALS 0x03U
+#define GAIN_LOW_100_MS 0x00U
 #define GAIN_MEDIUM_100_MS 0x10U
 #define VALID 0x01U
 #define INTEGRATION_MAX_MS 105U
 #define POLL_MS 5U
 #define POLLS 4U
 #define FULL_SCALE_100_MS 36863U
+#define NEARLY_FULL_100_MS 33000U
 #define LUX_SCALE 408
-#define LUX_DIVISOR 250
+#define LUX_DIVISOR_LOW 10
+#define LUX_DIVISOR_MEDIUM 250
 #define SEGMENT_ONE_FULL 100
 #define SEGMENT_ONE_INFRARED 164
 #define SEGMENT_TWO_FULL 59
@@ -61,12 +64,7 @@ corely_status_t corely_tsl2591_open(void)
     {
         return CORELY_E_NOT_FOUND;
     }
-    status = write_register(CONTROL, GAIN_MEDIUM_100_MS);
-    if (status == CORELY_OK)
-    {
-        status = write_register(ENABLE, POWER_OFF);
-    }
-    return status;
+    return write_register(ENABLE, POWER_OFF);
 }
 
 static corely_status_t wait_valid(void)
@@ -89,44 +87,21 @@ static corely_status_t wait_valid(void)
     return CORELY_E_TIMEOUT;
 }
 
-static uint32_t segment_millilux(int64_t weighted)
+static bool is_at_least(const corely_tsl2591_reading_t *reading, uint16_t counts)
 {
-    if (weighted <= 0)
-    {
-        return 0U;
-    }
-    return (uint32_t)(((weighted * LUX_SCALE) + (LUX_DIVISOR / 2)) / LUX_DIVISOR);
+    return (reading->full >= counts) || (reading->infrared >= counts);
 }
 
-static corely_status_t to_millilux(corely_tsl2591_reading_t *reading)
-{
-    int64_t full = reading->full;
-    int64_t infrared = reading->infrared;
-
-    if ((reading->full >= FULL_SCALE_100_MS) || (reading->infrared >= FULL_SCALE_100_MS))
-    {
-        return CORELY_E_TOO_LARGE;
-    }
-    if (reading->infrared > reading->full)
-    {
-        return CORELY_E_IO;
-    }
-    uint32_t one = segment_millilux((SEGMENT_ONE_FULL * full) - (SEGMENT_ONE_INFRARED * infrared));
-    uint32_t two = segment_millilux((SEGMENT_TWO_FULL * full) - (SEGMENT_TWO_INFRARED * infrared));
-    reading->millilux = (one > two) ? one : two;
-    return CORELY_OK;
-}
-
-corely_status_t corely_tsl2591_read(corely_tsl2591_reading_t *reading)
+static corely_status_t measure(corely_tsl2591_reading_t *reading)
 {
     uint8_t data[4] = {0U, 0U, 0U, 0U};
+    corely_status_t status =
+        write_register(CONTROL, reading->low_gain ? GAIN_LOW_100_MS : GAIN_MEDIUM_100_MS);
 
-    if (reading == NULL)
+    if (status == CORELY_OK)
     {
-        return CORELY_E_INVALID;
+        status = write_register(ENABLE, POWER_AND_ALS);
     }
-    reading->millilux = 0U;
-    corely_status_t status = write_register(ENABLE, POWER_AND_ALS);
     if (status == CORELY_OK)
     {
         status = wait_valid();
@@ -136,15 +111,61 @@ corely_status_t corely_tsl2591_read(corely_tsl2591_reading_t *reading)
         status = read_registers(CHANNEL_DATA, data, sizeof(data));
     }
     corely_status_t stopped = write_register(ENABLE, POWER_OFF);
-    if (status == CORELY_OK)
-    {
-        status = stopped;
-    }
-    if (status != CORELY_OK)
-    {
-        return status;
-    }
     reading->full = (uint16_t)(data[0] | ((uint16_t)data[1] << 8U));
     reading->infrared = (uint16_t)(data[2] | ((uint16_t)data[3] << 8U));
-    return to_millilux(reading);
+    return (status == CORELY_OK) ? stopped : status;
+}
+
+static uint64_t segment_millilux(int64_t weighted, bool low_gain)
+{
+    int64_t divisor = low_gain ? LUX_DIVISOR_LOW : LUX_DIVISOR_MEDIUM;
+
+    if (weighted <= 0)
+    {
+        return 0U;
+    }
+    return (uint64_t)(((weighted * LUX_SCALE) + (divisor / 2)) / divisor);
+}
+
+static corely_status_t to_millilux(corely_tsl2591_reading_t *reading)
+{
+    int64_t full = reading->full;
+    int64_t infrared = reading->infrared;
+
+    if (is_at_least(reading, FULL_SCALE_100_MS))
+    {
+        reading->saturated = true;
+        reading->millilux = CORELY_TSL2591_MILLILUX_MAX;
+        return CORELY_OK;
+    }
+    if (reading->infrared > reading->full)
+    {
+        return CORELY_E_IO;
+    }
+    uint64_t one = segment_millilux((SEGMENT_ONE_FULL * full) - (SEGMENT_ONE_INFRARED * infrared),
+                                    reading->low_gain);
+    uint64_t two = segment_millilux((SEGMENT_TWO_FULL * full) - (SEGMENT_TWO_INFRARED * infrared),
+                                    reading->low_gain);
+    uint64_t millilux = (one > two) ? one : two;
+    reading->saturated = millilux > CORELY_TSL2591_MILLILUX_MAX;
+    reading->millilux = reading->saturated ? CORELY_TSL2591_MILLILUX_MAX : (uint32_t)millilux;
+    return CORELY_OK;
+}
+
+corely_status_t corely_tsl2591_read(corely_tsl2591_reading_t *reading)
+{
+    if (reading == NULL)
+    {
+        return CORELY_E_INVALID;
+    }
+    reading->millilux = 0U;
+    reading->low_gain = false;
+    reading->saturated = false;
+    corely_status_t status = measure(reading);
+    if ((status == CORELY_OK) && is_at_least(reading, NEARLY_FULL_100_MS))
+    {
+        reading->low_gain = true;
+        status = measure(reading);
+    }
+    return (status == CORELY_OK) ? to_millilux(reading) : status;
 }
