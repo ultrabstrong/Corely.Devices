@@ -34,7 +34,7 @@ corely_status_t corely_bootguard_boot(corely_bootguard_t *guard,
     {
         guard->record = *saved;
     }
-    if (reason != CORELY_BOOT_DEEP_SLEEP)
+    if ((reason != CORELY_BOOT_DEEP_SLEEP) && (reason != CORELY_BOOT_POWER_ON))
     {
         guard->record.short_boots = counted(guard->record.short_boots);
         guard->changed = true;
@@ -61,18 +61,13 @@ void corely_bootguard_stable(corely_bootguard_t *guard)
     }
 }
 
-void corely_bootguard_ending(corely_bootguard_t *guard, uint32_t uptime_ms)
+void corely_bootguard_ran(corely_bootguard_t *guard, uint32_t elapsed_ms)
 {
-    if (guard == NULL)
+    if ((guard == NULL) || (guard->record.crashes == 0U))
     {
         return;
     }
-    corely_bootguard_stable(guard);
-    if (guard->record.crashes == 0U)
-    {
-        return;
-    }
-    uint32_t seconds = uptime_ms / MILLISECONDS_PER_SECOND;
+    uint32_t seconds = elapsed_ms / MILLISECONDS_PER_SECOND;
     uint32_t room = UINT32_MAX - guard->record.crash_uptime_s;
     guard->record.crash_uptime_s += (seconds < room) ? seconds : room;
     if (guard->record.crash_uptime_s >= CORELY_BOOTGUARD_CRASH_WINDOW_S)
@@ -81,6 +76,12 @@ void corely_bootguard_ending(corely_bootguard_t *guard, uint32_t uptime_ms)
         guard->record.crash_uptime_s = 0U;
     }
     guard->changed = true;
+}
+
+void corely_bootguard_ending(corely_bootguard_t *guard, uint32_t elapsed_ms)
+{
+    corely_bootguard_stable(guard);
+    corely_bootguard_ran(guard, elapsed_ms);
 }
 
 void corely_bootguard_clear(corely_bootguard_t *guard)

@@ -249,7 +249,12 @@ corely_status_t corely_bme280_read(corely_bme280_t *chip, corely_weather_t *read
         return CORELY_E_INVALID;
     }
     chip->bus.last = CORELY_OK;
-    int8_t result = bme280_set_sensor_mode(BME280_POWERMODE_FORCED, &chip->dev);
+    int8_t result =
+        bme280_set_sensor_settings(BME280_SEL_ALL_SETTINGS, &chip->settings, &chip->dev);
+    if (result == BME280_OK)
+    {
+        result = bme280_set_sensor_mode(BME280_POWERMODE_FORCED, &chip->dev);
+    }
     if (result == BME280_OK)
     {
         result = bme280_cal_meas_delay(&wait_us, &chip->settings);

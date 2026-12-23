@@ -119,7 +119,7 @@ static void test_moderate_light_raises_the_gain_and_matches_vishay_example(void)
     TEST_ASSERT_EQUAL_UINT32(206U, corely_now_ms());
 }
 
-static void test_darkness_climbs_every_gain_then_every_integration_time(void)
+static void test_darkness_climbs_every_gain_and_is_read_well_within_a_second(void)
 {
     corely_light_reading_t reading;
 
@@ -127,17 +127,15 @@ static void test_darkness_climbs_every_gain_then_every_integration_time(void)
     measured(GAIN_QUARTER | TIME_100, 1U);
     measured(GAIN_ONE | TIME_100, 4U);
     measured(GAIN_TWO | TIME_100, 8U);
-    measured(GAIN_TWO | TIME_200, 16U);
-    measured(GAIN_TWO | TIME_400, 32U);
-    measured(GAIN_TWO | TIME_800, 50U);
+    measured(GAIN_TWO | TIME_200, 13U);
     write_word(0x00U, SHUT_DOWN);
     play();
 
     TEST_ASSERT_EQUAL(CORELY_OK, corely_veml7700_read(&reading));
     played_all();
-    TEST_ASSERT_EQUAL_UINT32(210U, reading.millilux);
-    TEST_ASSERT_EQUAL_INT8(3, reading.time_step);
-    TEST_ASSERT_EQUAL_UINT32(1821U, corely_now_ms());
+    TEST_ASSERT_EQUAL_UINT32(218U, reading.millilux);
+    TEST_ASSERT_EQUAL_INT8(1, reading.time_step);
+    TEST_ASSERT_EQUAL_UINT32(615U, corely_now_ms());
 }
 
 static void test_bright_light_shortens_the_integration_time_and_is_corrected(void)
@@ -210,7 +208,7 @@ int main(void)
     RUN_TEST(test_open_checks_the_device_id_and_shuts_down_without_power_saving);
     RUN_TEST(test_open_is_not_found_for_another_device_and_passes_on_a_bus_failure);
     RUN_TEST(test_moderate_light_raises_the_gain_and_matches_vishay_example);
-    RUN_TEST(test_darkness_climbs_every_gain_then_every_integration_time);
+    RUN_TEST(test_darkness_climbs_every_gain_and_is_read_well_within_a_second);
     RUN_TEST(test_bright_light_shortens_the_integration_time_and_is_corrected);
     RUN_TEST(test_light_past_the_range_reads_as_its_top);
     RUN_TEST(test_a_saturated_sensor_reads_as_the_top_of_its_range);

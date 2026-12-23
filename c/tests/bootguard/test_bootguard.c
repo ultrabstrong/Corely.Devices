@@ -28,12 +28,12 @@ void tearDown(void)
 
 static void test_the_boot_after_three_short_boots_is_safe_mode(void)
 {
-    boot(CORELY_BOOT_POWER_ON);
+    boot(CORELY_BOOT_PANIC);
     boot(CORELY_BOOT_OTHER);
     boot(CORELY_BOOT_BROWNOUT);
     TEST_ASSERT_FALSE(guard.safe_mode);
 
-    boot(CORELY_BOOT_POWER_ON);
+    boot(CORELY_BOOT_OTHER);
     TEST_ASSERT_TRUE(guard.safe_mode);
 }
 
@@ -41,17 +41,27 @@ static void test_a_stable_boot_clears_the_short_count(void)
 {
     corely_bootguard_record_t record;
 
-    boot(CORELY_BOOT_POWER_ON);
-    boot(CORELY_BOOT_POWER_ON);
+    boot(CORELY_BOOT_OTHER);
+    boot(CORELY_BOOT_OTHER);
     corely_bootguard_stable(&guard);
     TEST_ASSERT_TRUE(corely_bootguard_take(&guard, &record));
     TEST_ASSERT_EQUAL_UINT8(0U, record.short_boots);
     saved = record;
 
-    boot(CORELY_BOOT_POWER_ON);
-    boot(CORELY_BOOT_POWER_ON);
-    boot(CORELY_BOOT_POWER_ON);
+    boot(CORELY_BOOT_OTHER);
+    boot(CORELY_BOOT_OTHER);
+    boot(CORELY_BOOT_OTHER);
     TEST_ASSERT_FALSE(guard.safe_mode);
+}
+
+static void test_the_power_coming_and_going_is_never_a_short_boot(void)
+{
+    for (uint32_t i = 0U; i < 10U; i++)
+    {
+        boot(CORELY_BOOT_POWER_ON);
+        TEST_ASSERT_FALSE(guard.safe_mode);
+    }
+    TEST_ASSERT_EQUAL_UINT8(0U, saved.short_boots);
 }
 
 static void test_deep_sleep_wakes_write_nothing_and_never_count(void)
@@ -69,7 +79,7 @@ static void test_deep_sleep_wakes_write_nothing_and_never_count(void)
 
 static void test_a_normal_end_before_sixty_seconds_is_not_short(void)
 {
-    boot(CORELY_BOOT_POWER_ON);
+    boot(CORELY_BOOT_OTHER);
     corely_bootguard_ending(&guard, 5000U);
     (void)corely_bootguard_take(&guard, &saved);
 
@@ -88,6 +98,25 @@ static void test_the_sixth_crash_within_a_day_of_uptime_is_safe_mode(void)
     }
     boot(CORELY_BOOT_PANIC);
     TEST_ASSERT_TRUE(guard.safe_mode);
+}
+
+static void test_a_day_of_running_forgets_crashes_without_an_ending(void)
+{
+    corely_bootguard_record_t record;
+
+    boot(CORELY_BOOT_PANIC);
+    for (uint32_t hour = 0U; hour < 23U; hour++)
+    {
+        corely_bootguard_ran(&guard, 3600000U);
+    }
+    TEST_ASSERT_TRUE(corely_bootguard_take(&guard, &record));
+    TEST_ASSERT_EQUAL_UINT8(1U, record.crashes);
+    TEST_ASSERT_EQUAL_UINT8(1U, record.short_boots);
+    corely_bootguard_ran(&guard, 3600000U);
+    TEST_ASSERT_TRUE(corely_bootguard_take(&guard, &record));
+    TEST_ASSERT_EQUAL_UINT8(0U, record.crashes);
+    corely_bootguard_ran(&guard, 3600000U);
+    TEST_ASSERT_FALSE(corely_bootguard_take(&guard, &record));
 }
 
 static void test_a_day_of_uptime_forgets_the_crashes(void)
@@ -143,7 +172,7 @@ static void test_clear_forgets_everything_for_leaving_safe_mode(void)
 
 static void test_a_missing_record_starts_from_nothing(void)
 {
-    TEST_ASSERT_EQUAL(CORELY_OK, corely_bootguard_boot(&guard, NULL, CORELY_BOOT_POWER_ON));
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_bootguard_boot(&guard, NULL, CORELY_BOOT_OTHER));
     TEST_ASSERT_EQUAL_UINT8(1U, guard.record.short_boots);
     TEST_ASSERT_EQUAL(CORELY_E_INVALID, corely_bootguard_boot(NULL, &saved, CORELY_BOOT_POWER_ON));
     TEST_ASSERT_EQUAL(CORELY_E_INVALID,
@@ -151,6 +180,7 @@ static void test_a_missing_record_starts_from_nothing(void)
     TEST_ASSERT_EQUAL(CORELY_E_INVALID,
                       corely_bootguard_boot(&guard, &saved, (corely_boot_reason_t)7));
     corely_bootguard_stable(NULL);
+    corely_bootguard_ran(NULL, 1U);
     corely_bootguard_ending(NULL, 1U);
     corely_bootguard_clear(NULL);
     TEST_ASSERT_FALSE(corely_bootguard_take(NULL, &saved));
@@ -202,6 +232,8 @@ int main(void)
     UNITY_BEGIN();
     RUN_TEST(test_the_boot_after_three_short_boots_is_safe_mode);
     RUN_TEST(test_a_stable_boot_clears_the_short_count);
+    RUN_TEST(test_the_power_coming_and_going_is_never_a_short_boot);
+    RUN_TEST(test_a_day_of_running_forgets_crashes_without_an_ending);
     RUN_TEST(test_deep_sleep_wakes_write_nothing_and_never_count);
     RUN_TEST(test_a_normal_end_before_sixty_seconds_is_not_short);
     RUN_TEST(test_the_sixth_crash_within_a_day_of_uptime_is_safe_mode);

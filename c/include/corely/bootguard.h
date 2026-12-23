@@ -44,7 +44,9 @@ CORELY_MUST_CHECK corely_status_t corely_bootguard_boot(corely_bootguard_t *guar
 
 void corely_bootguard_stable(corely_bootguard_t *guard);
 
-void corely_bootguard_ending(corely_bootguard_t *guard, uint32_t uptime_ms);
+void corely_bootguard_ran(corely_bootguard_t *guard, uint32_t elapsed_ms);
+
+void corely_bootguard_ending(corely_bootguard_t *guard, uint32_t elapsed_ms);
 
 void corely_bootguard_clear(corely_bootguard_t *guard);
 

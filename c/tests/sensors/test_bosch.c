@@ -15,6 +15,7 @@
 #define BMP_INT_ENABLE 0x08U
 #define BMP_CMD 0x7EU
 #define SOFT_RESET 0xB6U
+#define BME_CTRL_HUM 0xF2U
 #define BME_CTRL_MEAS 0xF4U
 #define DATASHEET_PRESSURE_PA 100653
 
@@ -211,6 +212,20 @@ static void test_bme280_resets_and_forces_one_measurement(void)
     TEST_ASSERT_GREATER_THAN_UINT32(0U, corely_now_ms());
 }
 
+static void test_bme280_that_lost_its_power_is_told_what_to_measure_again(void)
+{
+    corely_weather_t reading = {0, 0, 0U};
+
+    bme280_registers(519888U, 415148U, 30000U);
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_bme280_open(&bme, CORELY_BME280_ADDRESS));
+    registers[BME_CTRL_HUM] = 0U;
+    registers[BME_CTRL_MEAS] = 0U;
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_bme280_read(&bme, &reading));
+
+    TEST_ASSERT_EQUAL_HEX8(0x01U, registers[BME_CTRL_HUM]);
+    TEST_ASSERT_EQUAL_HEX8(0x25U, registers[BME_CTRL_MEAS]);
+}
+
 static void test_bme280_refuses_a_reading_on_a_compensation_clamp(void)
 {
     corely_weather_t reading = {0, 0, 0U};
@@ -255,6 +270,7 @@ int main(void)
     RUN_TEST(test_bmp580_read_times_out_when_data_never_becomes_ready);
     RUN_TEST(test_bme280_matches_bosch_integer_code_and_the_datasheet_example);
     RUN_TEST(test_bme280_resets_and_forces_one_measurement);
+    RUN_TEST(test_bme280_that_lost_its_power_is_told_what_to_measure_again);
     RUN_TEST(test_bme280_refuses_a_reading_on_a_compensation_clamp);
     RUN_TEST(test_bme280_open_is_not_found_for_another_chip);
     RUN_TEST(test_bme280_passes_on_a_bus_failure);
