@@ -212,6 +212,19 @@ static void test_infrared_above_full_is_a_fault(void)
     played_all();
 }
 
+static void test_a_count_of_noise_in_the_dark_is_dark_not_a_fault(void)
+{
+    corely_tsl2591_reading_t reading;
+
+    measured(0U, 1U);
+    play();
+
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_tsl2591_read(&reading));
+    TEST_ASSERT_EQUAL_UINT32(0U, reading.millilux);
+    TEST_ASSERT_FALSE(reading.saturated);
+    played_all();
+}
+
 static void test_waits_for_valid_data_then_times_out(void)
 {
     corely_tsl2591_reading_t reading;
@@ -257,6 +270,7 @@ int main(void)
     RUN_TEST(test_a_sunny_window_is_read_whichever_channel_fills_first);
     RUN_TEST(test_light_past_the_range_reads_as_its_top);
     RUN_TEST(test_infrared_above_full_is_a_fault);
+    RUN_TEST(test_a_count_of_noise_in_the_dark_is_dark_not_a_fault);
     RUN_TEST(test_waits_for_valid_data_then_times_out);
     RUN_TEST(test_a_bus_failure_still_powers_the_sensor_off);
     return UNITY_END();

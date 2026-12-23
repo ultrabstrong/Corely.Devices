@@ -103,7 +103,7 @@ static void test_open_is_not_found_for_another_device_and_passes_on_a_bus_failur
 
 static void test_moderate_light_raises_the_gain_and_matches_vishay_example(void)
 {
-    corely_light_reading_t reading;
+    corely_light_reading_t reading = {0};
 
     measured(GAIN_EIGHTH | TIME_100, 100U);
     measured(GAIN_QUARTER | TIME_100, 5581U);
@@ -116,12 +116,12 @@ static void test_moderate_light_raises_the_gain_and_matches_vishay_example(void)
     TEST_ASSERT_EQUAL_UINT16(5581U, reading.counts);
     TEST_ASSERT_EQUAL_UINT8(2U, reading.gain_step);
     TEST_ASSERT_EQUAL_INT8(0, reading.time_step);
-    TEST_ASSERT_EQUAL_UINT32(206U, corely_now_ms());
+    TEST_ASSERT_EQUAL_UINT32(256U, corely_now_ms());
 }
 
 static void test_darkness_climbs_every_gain_and_is_read_well_within_a_second(void)
 {
-    corely_light_reading_t reading;
+    corely_light_reading_t reading = {0};
 
     measured(GAIN_EIGHTH | TIME_100, 0U);
     measured(GAIN_QUARTER | TIME_100, 1U);
@@ -135,12 +135,51 @@ static void test_darkness_climbs_every_gain_and_is_read_well_within_a_second(voi
     played_all();
     TEST_ASSERT_EQUAL_UINT32(218U, reading.millilux);
     TEST_ASSERT_EQUAL_INT8(1, reading.time_step);
-    TEST_ASSERT_EQUAL_UINT32(615U, corely_now_ms());
+    TEST_ASSERT_EQUAL_UINT32(765U, corely_now_ms());
+}
+
+static void test_a_reading_starts_from_what_worked_last_and_agrees_with_it(void)
+{
+    corely_light_reading_t reading = {.gain_step = 4U, .time_step = 1};
+
+    measured(GAIN_TWO | TIME_200, 13U);
+    write_word(0x00U, SHUT_DOWN);
+    play();
+
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_veml7700_read(&reading));
+    played_all();
+    TEST_ASSERT_EQUAL_UINT32(218U, reading.millilux);
+    TEST_ASSERT_EQUAL_UINT32(253U, corely_now_ms());
+}
+
+static void test_light_that_comes_on_starts_from_the_lowest_gain_again(void)
+{
+    corely_light_reading_t reading = {.gain_step = 4U, .time_step = 1};
+
+    measured(GAIN_TWO | TIME_200, 65535U);
+    measured(GAIN_EIGHTH | TIME_100, 100U);
+    measured(GAIN_QUARTER | TIME_100, 5581U);
+    write_word(0x00U, SHUT_DOWN);
+    play();
+
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_veml7700_read(&reading));
+    played_all();
+    TEST_ASSERT_UINT32_WITHIN(2U, 1658349U, reading.millilux);
+    TEST_ASSERT_FALSE(reading.saturated);
+}
+
+static void test_a_failed_reading_starts_from_the_lowest_gain_next_time(void)
+{
+    corely_light_reading_t reading = {.gain_step = 4U, .time_step = 1};
+
+    corely_host_i2c_script(NULL, 0U);
+    TEST_ASSERT_NOT_EQUAL(CORELY_OK, corely_veml7700_read(&reading));
+    TEST_ASSERT_EQUAL_UINT8(0U, reading.gain_step);
 }
 
 static void test_bright_light_shortens_the_integration_time_and_is_corrected(void)
 {
-    corely_light_reading_t reading;
+    corely_light_reading_t reading = {0};
 
     measured(GAIN_EIGHTH | TIME_100, 20000U);
     measured(GAIN_EIGHTH | TIME_50, 10500U);
@@ -157,7 +196,7 @@ static void test_bright_light_shortens_the_integration_time_and_is_corrected(voi
 
 static void test_light_past_the_range_reads_as_its_top(void)
 {
-    corely_light_reading_t reading;
+    corely_light_reading_t reading = {0};
 
     measured(GAIN_EIGHTH | TIME_100, 0xFFFFU);
     measured(GAIN_EIGHTH | TIME_50, 0xFFFFU);
@@ -173,7 +212,7 @@ static void test_light_past_the_range_reads_as_its_top(void)
 
 static void test_a_saturated_sensor_reads_as_the_top_of_its_range(void)
 {
-    corely_light_reading_t reading;
+    corely_light_reading_t reading = {0};
 
     measured(GAIN_EIGHTH | TIME_100, 0xFFFFU);
     measured(GAIN_EIGHTH | TIME_50, 0xFFFFU);
@@ -189,7 +228,7 @@ static void test_a_saturated_sensor_reads_as_the_top_of_its_range(void)
 
 static void test_a_bus_failure_still_shuts_the_sensor_down(void)
 {
-    corely_light_reading_t reading;
+    corely_light_reading_t reading = {0};
 
     write_word(0x00U, GAIN_EIGHTH | TIME_100 | SHUT_DOWN);
     write_word(0x00U, GAIN_EIGHTH | TIME_100);
@@ -209,6 +248,9 @@ int main(void)
     RUN_TEST(test_open_is_not_found_for_another_device_and_passes_on_a_bus_failure);
     RUN_TEST(test_moderate_light_raises_the_gain_and_matches_vishay_example);
     RUN_TEST(test_darkness_climbs_every_gain_and_is_read_well_within_a_second);
+    RUN_TEST(test_a_reading_starts_from_what_worked_last_and_agrees_with_it);
+    RUN_TEST(test_light_that_comes_on_starts_from_the_lowest_gain_again);
+    RUN_TEST(test_a_failed_reading_starts_from_the_lowest_gain_next_time);
     RUN_TEST(test_bright_light_shortens_the_integration_time_and_is_corrected);
     RUN_TEST(test_light_past_the_range_reads_as_its_top);
     RUN_TEST(test_a_saturated_sensor_reads_as_the_top_of_its_range);

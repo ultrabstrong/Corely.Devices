@@ -236,6 +236,18 @@ static void test_bme280_refuses_a_reading_on_a_compensation_clamp(void)
     TEST_ASSERT_EQUAL(CORELY_E_IO, corely_bme280_read(&bme, &reading));
 }
 
+static void test_bme280_reads_air_that_is_saturated(void)
+{
+    corely_weather_t reading = {0, 0, 0U};
+
+    bme280_registers(519888U, 415148U, 65535U);
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_bme280_open(&bme, CORELY_BME280_ADDRESS));
+
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_bme280_read(&bme, &reading));
+    TEST_ASSERT_EQUAL_INT32(100000, reading.humidity_mpct);
+    TEST_ASSERT_EQUAL_INT32(25080, reading.temperature_mc);
+}
+
 static void test_bme280_open_is_not_found_for_another_chip(void)
 {
     corely_weather_t reading = {0, 0, 0U};
@@ -272,6 +284,7 @@ int main(void)
     RUN_TEST(test_bme280_resets_and_forces_one_measurement);
     RUN_TEST(test_bme280_that_lost_its_power_is_told_what_to_measure_again);
     RUN_TEST(test_bme280_refuses_a_reading_on_a_compensation_clamp);
+    RUN_TEST(test_bme280_reads_air_that_is_saturated);
     RUN_TEST(test_bme280_open_is_not_found_for_another_chip);
     RUN_TEST(test_bme280_passes_on_a_bus_failure);
     return UNITY_END();

@@ -25,6 +25,7 @@
 #define POLLS 4U
 #define FULL_SCALE_100_MS 36863U
 #define NEARLY_FULL_100_MS 33000U
+#define DARK_COUNTS 10U
 #define LUX_SCALE 408
 #define LUX_DIVISOR_LOW 10
 #define LUX_DIVISOR_MEDIUM 250
@@ -140,7 +141,7 @@ static corely_status_t to_millilux(corely_tsl2591_reading_t *reading)
     }
     if (reading->infrared > reading->full)
     {
-        return CORELY_E_IO;
+        return (reading->infrared <= DARK_COUNTS) ? CORELY_OK : CORELY_E_IO;
     }
     uint64_t one = segment_millilux((SEGMENT_ONE_FULL * full) - (SEGMENT_ONE_INFRARED * infrared),
                                     reading->low_gain);

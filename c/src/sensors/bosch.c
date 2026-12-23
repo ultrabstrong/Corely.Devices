@@ -25,7 +25,6 @@
 #define BME280_TEMPERATURE_HIGH 8500
 #define BME280_PRESSURE_LOW 30000U
 #define BME280_PRESSURE_HIGH 110000U
-#define BME280_HUMIDITY_HIGH 102400U
 
 static int8_t bus_read(uint8_t reg, uint8_t *data, uint32_t length, void *context)
 {
@@ -236,7 +235,7 @@ static bool on_a_clamp(const struct bme280_data *data)
     return (data->temperature <= BME280_TEMPERATURE_LOW) ||
            (data->temperature >= BME280_TEMPERATURE_HIGH) ||
            (data->pressure <= BME280_PRESSURE_LOW) || (data->pressure >= BME280_PRESSURE_HIGH) ||
-           (data->humidity == 0U) || (data->humidity >= BME280_HUMIDITY_HIGH);
+           (data->humidity == 0U);
 }
 
 corely_status_t corely_bme280_read(corely_bme280_t *chip, corely_weather_t *reading)

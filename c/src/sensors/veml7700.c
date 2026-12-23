@@ -17,6 +17,7 @@
 #define GAIN_SHIFT 11U
 #define TIME_SHIFT 6U
 #define START_UP_MS 3U
+#define MARGIN_DIVISOR 4U
 #define GAIN_LOWEST 1U
 #define GAIN_HIGHEST 4U
 #define TIME_START 0
@@ -89,7 +90,8 @@ static corely_status_t measure(corely_light_reading_t *reading)
     }
     if (status == CORELY_OK)
     {
-        corely_os_delay_ms(START_UP_MS + time_ms(reading->time_step));
+        uint32_t integration_ms = time_ms(reading->time_step);
+        corely_os_delay_ms(START_UP_MS + integration_ms + (integration_ms / MARGIN_DIVISOR));
         status = read_word(ALS, &reading->counts);
     }
     return status;
@@ -171,17 +173,41 @@ static corely_status_t range_down(corely_light_reading_t *reading)
     return status;
 }
 
+static void start_from_lowest(corely_light_reading_t *reading)
+{
+    reading->gain_step = GAIN_LOWEST;
+    reading->time_step = TIME_START;
+}
+
+static bool is_worth_starting_from(const corely_light_reading_t *reading)
+{
+    return (reading->gain_step >= GAIN_LOWEST) && (reading->gain_step <= GAIN_HIGHEST) &&
+           (reading->time_step >= TIME_START) && (reading->time_step <= TIME_LONGEST);
+}
+
+static bool is_past(const corely_light_reading_t *reading)
+{
+    return (reading->counts > COUNTS_TOO_HIGH) && (reading->gain_step > GAIN_LOWEST);
+}
+
 corely_status_t corely_veml7700_read(corely_light_reading_t *reading)
 {
     if (reading == NULL)
     {
         return CORELY_E_INVALID;
     }
-    reading->gain_step = GAIN_LOWEST;
-    reading->time_step = TIME_START;
+    if (!is_worth_starting_from(reading))
+    {
+        start_from_lowest(reading);
+    }
     reading->millilux = 0U;
     reading->saturated = false;
     corely_status_t status = measure(reading);
+    if ((status == CORELY_OK) && is_past(reading))
+    {
+        start_from_lowest(reading);
+        status = measure(reading);
+    }
     if (status == CORELY_OK)
     {
         status = range_up(reading);
@@ -198,6 +224,10 @@ corely_status_t corely_veml7700_read(corely_light_reading_t *reading)
     if (status == CORELY_OK)
     {
         to_millilux(reading);
+    }
+    else
+    {
+        reading->gain_step = 0U;
     }
     return status;
 }
