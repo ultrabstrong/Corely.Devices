@@ -83,6 +83,20 @@ static void test_a_store_that_fails_says_so(void)
     TEST_ASSERT_EQUAL(CORELY_E_IO, corely_store_erase_all());
 }
 
+static void test_a_store_that_fails_part_way_keeps_what_it_had(void)
+{
+    size_t length = 0U;
+
+    corely_host_store_fail_after(1U);
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_store_set("a", value, 1U));
+    TEST_ASSERT_EQUAL(CORELY_E_IO, corely_store_set("b", value, 1U));
+    TEST_ASSERT_EQUAL(CORELY_E_IO, corely_store_erase("a"));
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_store_get("a", out, sizeof(out), &length));
+    TEST_ASSERT_EQUAL(CORELY_E_NOT_FOUND, corely_store_get("b", out, sizeof(out), &length));
+    corely_host_store_reset();
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_store_set("b", value, 1U));
+}
+
 static void test_a_ring_runs_on_a_partition_and_survives_a_restart(void)
 {
     corely_ring_config_t config = {.record_bytes = 32U};
@@ -138,6 +152,7 @@ int main(void)
     RUN_TEST(test_everything_is_erased_at_once);
     RUN_TEST(test_the_store_refuses_what_a_board_would);
     RUN_TEST(test_a_store_that_fails_says_so);
+    RUN_TEST(test_a_store_that_fails_part_way_keeps_what_it_had);
     RUN_TEST(test_a_ring_runs_on_a_partition_and_survives_a_restart);
     RUN_TEST(test_flash_refuses_what_a_chip_would);
     return UNITY_END();

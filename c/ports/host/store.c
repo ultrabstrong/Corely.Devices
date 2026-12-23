@@ -17,12 +17,14 @@ typedef struct
 static record_t records[CORELY_HOST_STORE_RECORDS];
 static bool failing;
 static uint32_t writes;
+static uint32_t allowed = UINT32_MAX;
 
 void corely_host_store_reset(void)
 {
     memset(records, 0, sizeof(records));
     failing = false;
     writes = 0U;
+    allowed = UINT32_MAX;
 }
 
 void corely_host_store_fail(bool fails)
@@ -30,9 +32,24 @@ void corely_host_store_fail(bool fails)
     failing = fails;
 }
 
+void corely_host_store_fail_after(uint32_t changes)
+{
+    allowed = changes;
+}
+
 uint32_t corely_host_store_writes(void)
 {
     return writes;
+}
+
+static bool may_change(void)
+{
+    if (failing || (allowed == 0U))
+    {
+        return false;
+    }
+    allowed -= (allowed == UINT32_MAX) ? 0U : 1U;
+    return true;
 }
 
 static bool is_key(const char *key)
@@ -88,7 +105,7 @@ corely_status_t corely_store_set(const char *key, const uint8_t *value, size_t l
     {
         return CORELY_E_TOO_LARGE;
     }
-    if (failing)
+    if (!may_change())
     {
         return CORELY_E_IO;
     }
@@ -114,7 +131,7 @@ corely_status_t corely_store_erase(const char *key)
     {
         return CORELY_E_INVALID;
     }
-    if (failing)
+    if (!may_change())
     {
         return CORELY_E_IO;
     }
@@ -129,7 +146,7 @@ corely_status_t corely_store_erase(const char *key)
 
 corely_status_t corely_store_erase_all(void)
 {
-    if (failing)
+    if (!may_change())
     {
         return CORELY_E_IO;
     }
