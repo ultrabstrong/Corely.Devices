@@ -48,6 +48,8 @@ void corely_power_forget_crash(void);
 
 bool corely_power_usb(void);
 
+CORELY_MUST_CHECK corely_status_t corely_power_doze(bool allowed);
+
 void corely_power_sleep(const corely_sleep_t *sleep);
 
 void corely_power_restart(const char *reason);

@@ -89,7 +89,11 @@ static void test_a_sleep_and_the_wake_after_it(void)
     const corely_sleep_t sleep = {5000U, 0x0AU};
 
     TEST_ASSERT_EQUAL(CORELY_RESET_POWER_ON, corely_power_reset());
+    TEST_ASSERT_FALSE(corely_host_power_dozing());
+    TEST_ASSERT_EQUAL(CORELY_OK, corely_power_doze(true));
+    TEST_ASSERT_TRUE(corely_host_power_dozing());
     corely_power_sleep(&sleep);
+    TEST_ASSERT_FALSE(corely_host_power_dozing());
     TEST_ASSERT_EQUAL(CORELY_HOST_POWER_ASLEEP, corely_host_power_state());
     TEST_ASSERT_EQUAL_UINT32(5000U, corely_host_power_sleep()->duration_ms);
     corely_host_power_wake(0x08U);

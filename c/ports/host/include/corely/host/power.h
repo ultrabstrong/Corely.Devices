@@ -27,6 +27,8 @@ void corely_host_power_boot(void);
 
 corely_host_power_t corely_host_power_state(void);
 
+bool corely_host_power_dozing(void);
+
 const corely_sleep_t *corely_host_power_sleep(void);
 
 #endif

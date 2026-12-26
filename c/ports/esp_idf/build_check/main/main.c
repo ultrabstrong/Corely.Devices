@@ -82,5 +82,6 @@ void app_main(void)
     use_pins();
     use_radios();
     corely_os_delay_ms(UP_MS);
+    say("doze", corely_power_doze(true));
     corely_power_sleep(&sleep);
 }

@@ -210,6 +210,11 @@ void corely_power_forget_crash(void)
     kept_dump.crc = ~dump_crc(&kept_dump);
 }
 
+corely_status_t corely_power_doze(bool allowed)
+{
+    return allowed ? CORELY_E_REFUSED : CORELY_OK;
+}
+
 bool corely_power_usb(void)
 {
     return corely_pico_radio_ready() && cyw43_arch_gpio_get(CYW43_WL_GPIO_VBUS_PIN);

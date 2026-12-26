@@ -12,15 +12,19 @@
 #include "esp_attr.h"
 #include "esp_core_dump.h"
 #include "esp_err.h"
+#include "esp_pm.h"
 #include "esp_sleep.h"
 #include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "notes.h"
 #include "return_address.h"
+#include "sdkconfig.h"
 #include "sleep.h"
 
 #define US_PER_MS 1000ULL
+#define FULL_MHZ CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ
+#define IDLE_MHZ CONFIG_XTAL_FREQ
 #define PANIC_TEXT_BYTES 200U
 #define FAULT "fault"
 
@@ -183,6 +187,26 @@ static void prepare(esp_prepare_step_t step)
     {
         preparations[step]();
     }
+}
+
+corely_status_t corely_power_doze(bool allowed)
+{
+    const esp_pm_config_t config = {
+        .max_freq_mhz = FULL_MHZ,
+        .min_freq_mhz = allowed ? IDLE_MHZ : FULL_MHZ,
+        .light_sleep_enable = allowed,
+    };
+
+    if (allowed && (esp_sleep_enable_gpio_wakeup() != ESP_OK))
+    {
+        return CORELY_E_IO;
+    }
+    esp_err_t error = esp_pm_configure(&config);
+    if (error == ESP_ERR_NOT_SUPPORTED)
+    {
+        return allowed ? CORELY_E_REFUSED : CORELY_OK;
+    }
+    return (error == ESP_OK) ? CORELY_OK : CORELY_E_IO;
 }
 
 void corely_power_sleep(const corely_sleep_t *sleep)

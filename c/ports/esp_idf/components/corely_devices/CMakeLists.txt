@@ -39,6 +39,7 @@ idf_component_register(
         esp_hw_support
         esp_netif
         esp_partition
+        esp_pm
         esp_security
         esp_system
         esp_timer

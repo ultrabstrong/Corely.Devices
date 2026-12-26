@@ -5,6 +5,7 @@
 
 #include "corely/host/power.h"
 #include "corely/port/power.h"
+#include "corely/status.h"
 
 static corely_host_power_t state;
 static corely_sleep_t asleep;
@@ -12,6 +13,7 @@ static corely_reset_t last_reset;
 static char last_reason[CORELY_POWER_REASON_MAX + 1U];
 static uint32_t woken;
 static bool usb;
+static bool dozing;
 static corely_crash_t left;
 static bool crashed;
 
@@ -32,6 +34,7 @@ void corely_host_power_reset(void)
     last_reason[0] = '\0';
     woken = 0U;
     usb = false;
+    dozing = false;
     crashed = false;
 }
 
@@ -43,6 +46,7 @@ void corely_host_power_set_usb(bool present)
 void corely_host_power_crash(corely_reset_t reset, const char *reason)
 {
     last_reset = reset;
+    dozing = false;
     woken = 0U;
     keep_reason(reason);
     state = CORELY_HOST_POWER_RESTARTED;
@@ -92,10 +96,22 @@ bool corely_power_usb(void)
     return usb;
 }
 
+corely_status_t corely_power_doze(bool allowed)
+{
+    dozing = allowed;
+    return CORELY_OK;
+}
+
+bool corely_host_power_dozing(void)
+{
+    return dozing;
+}
+
 void corely_power_sleep(const corely_sleep_t *sleep)
 {
     asleep = *sleep;
     last_reset = CORELY_RESET_DEEP_SLEEP;
+    dozing = false;
     last_reason[0] = '\0';
     state = CORELY_HOST_POWER_ASLEEP;
 }
@@ -103,6 +119,7 @@ void corely_power_sleep(const corely_sleep_t *sleep)
 void corely_power_restart(const char *reason)
 {
     last_reset = CORELY_RESET_RESTART;
+    dozing = false;
     woken = 0U;
     keep_reason(reason);
     state = CORELY_HOST_POWER_RESTARTED;
